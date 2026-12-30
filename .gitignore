@@ -1,0 +1,16 @@
+# Dependencies & virtualenvs
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Render outputs & temp chunks
+projects/*/out/
+*.tmp.mp4
+*.log
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db

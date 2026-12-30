@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>toi-style v7 showcase3d</title>
+  <link rel="icon" href="data:," />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+    #gl { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; visibility: hidden; }
+    #out { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; display: block; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/node_modules/three/build/three.module.js",
+        "three/addons/": "/node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="gl" width="1920" height="1080"></canvas>
+  <canvas id="out" width="1920" height="1080"></canvas>
+  <script type="module" src="./showcase3d.js"></script>
+</body>
+</html>

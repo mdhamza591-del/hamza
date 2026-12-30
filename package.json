@@ -1,0 +1,1 @@
+{"name": "toi-style", "version": "7.0.0", "private": true, "dependencies": {"@napi-rs/canvas": "^1.2.1", "three": "^0.188.0"}}
