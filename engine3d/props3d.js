@@ -273,22 +273,80 @@ export function bunting3D(w = 4.2, n = 9) {
   return g;
 }
 
-// Bunker / Sci-fi lab console w/ angled panel, glowing gauges, knobs, and cables (vid1_iq/key_04.jpg!)
+// Bunker / Sci-fi lab console w/ angled panel, live radar + oscilloscope CRT, blinking LEDs & cables!
 export function bunkerConsole3D() {
   const g = new THREE.Group();
   const metal = TEX.metalPanel('#4a5064', 2, 1);
   const bodyM = new THREE.MeshStandardMaterial({ map: metal.map, normalMap: metal.normalMap, roughness: 0.42, metalness: 0.45 });
   g.add(rbox(1.9, 0.86, 0.92, 0.05, bodyM, 0, 0.43, 0));
-  const topGrp = new THREE.Group(); topGrp.position.set(0, 0.90, 0.04); topGrp.rotation.x = 0.28; g.add(topGrp);
-  topGrp.add(rbox(1.92, 0.16, 0.94, 0.04, bodyM, 0, 0, 0));
-  // Recessed flush analog dial faces & knobs attached to tilted topGrp!
-  topGrp.add(rbox(0.56, 0.03, 0.36, 0.01, new THREE.MeshStandardMaterial({ color: '#182a40', emissive: '#3cf0c8', emissiveIntensity: 0.55 }), -0.46, 0.085, 0.0));
-  for (let i = 0; i < 3; i++) {
-    topGrp.add(rbox(0.24, 0.025, 0.22, 0.01, new THREE.MeshStandardMaterial({ color: '#f4efe2', roughness: 0.3 }), 0.14 + i * 0.28, 0.085, -0.04));
-    topGrp.add(cyl(0.05, 0.055, 0.06, 12, new THREE.MeshStandardMaterial({ color: '#1d1c2e', roughness: 0.4 }), 0.14 + i * 0.28, 0.10, 0.20));
+  // Raised rear display housing facing viewer (-Z in console local space)
+  g.add(rbox(1.88, 0.62, 0.34, 0.04, bodyM, 0, 1.18, 0.30));
+
+  const crtCv = document.createElement('canvas'); crtCv.width = 512; crtCv.height = 192;
+  const crtCtx = crtCv.getContext('2d');
+  const crtTex = new THREE.CanvasTexture(crtCv);
+  crtTex.colorSpace = THREE.SRGBColorSpace;
+  const drawCRT = (t = 0) => {
+    const c = crtCtx;
+    c.fillStyle = '#091826'; c.fillRect(0, 0, 512, 192);
+    // Subtle phosphor grid
+    c.strokeStyle = 'rgba(56,240,192,0.16)'; c.lineWidth = 1.5;
+    for (let x = 0; x < 512; x += 24) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 192); c.stroke(); }
+    for (let y = 0; y < 192; y += 24) { c.beginPath(); c.moveTo(0, y); c.lineTo(512, y); c.stroke(); }
+    // Left radar sweep
+    const rx = 104, ry = 96, rr = 68;
+    c.strokeStyle = '#38f0c0'; c.lineWidth = 2.5;
+    [rr, rr * 0.66, rr * 0.33].forEach(r => { c.beginPath(); c.arc(rx, ry, r, 0, Math.PI * 2); c.stroke(); });
+    const ang = t * 2.2;
+    const sweepG = c.createRadialGradient(rx, ry, 4, rx, ry, rr);
+    sweepG.addColorStop(0, 'rgba(56,240,192,0.45)'); sweepG.addColorStop(1, 'rgba(56,240,192,0.0)');
+    c.fillStyle = sweepG; c.beginPath(); c.moveTo(rx, ry); c.arc(rx, ry, rr, ang - 0.55, ang); c.closePath(); c.fill();
+    c.strokeStyle = '#9effe0'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(rx, ry); c.lineTo(rx + Math.cos(ang) * rr, ry + Math.sin(ang) * rr); c.stroke();
+    // Moving blip
+    const bx = rx + Math.cos(1.1) * 42, by = ry + Math.sin(1.1) * 42;
+    const bp = 0.5 + 0.5 * Math.sin(t * 5.0);
+    c.fillStyle = `rgba(255,212,96,${0.4 + 0.6 * bp})`; c.beginPath(); c.arc(bx, by, 5 + 2 * bp, 0, Math.PI * 2); c.fill();
+    // Right live oscilloscope waves
+    c.strokeStyle = '#38f0ff'; c.lineWidth = 3.5; c.beginPath();
+    for (let x = 212; x <= 488; x += 6) {
+      const u = (x - 212) / 276;
+      const y = 96 + Math.sin(u * 14 + t * 5.2) * 32 + Math.sin(u * 6 - t * 2.8) * 14;
+      if (x === 212) c.moveTo(x, y); else c.lineTo(x, y);
+    }
+    c.stroke();
+    c.strokeStyle = '#ffbe48'; c.lineWidth = 2.6; c.beginPath();
+    for (let x = 212; x <= 488; x += 6) {
+      const u = (x - 212) / 276;
+      const y = 96 + Math.cos(u * 10 - t * 3.9) * 24;
+      if (x === 212) c.moveTo(x, y); else c.lineTo(x, y);
+    }
+    c.stroke();
+    crtTex.needsUpdate = true;
+  };
+  drawCRT(0);
+  const crtScr = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.62, 0.46),
+    new THREE.MeshBasicMaterial({ map: crtTex })
+  );
+  crtScr.position.set(0, 1.19, 0.12); crtScr.rotation.y = Math.PI; g.add(crtScr);
+
+  const topGrp = new THREE.Group(); topGrp.position.set(0, 0.90, -0.04); topGrp.rotation.x = 0.24; g.add(topGrp);
+  topGrp.add(rbox(1.92, 0.14, 0.72, 0.04, bodyM, 0, 0, 0));
+  const leds = [];
+  const ledCols = ['#3cf0c8', '#ff5868', '#ffbe38', '#52c4ff', '#62f296'];
+  for (let i = 0; i < 5; i++) {
+    const lm = new THREE.MeshStandardMaterial({ color: ledCols[i], emissive: ledCols[i], emissiveIntensity: 0.95, roughness: 0.25 });
+    const btn = rbox(0.16, 0.04, 0.14, 0.012, lm, -0.58 + i * 0.28, 0.085, -0.08);
+    topGrp.add(btn); leds.push({ mat: lm, phase: i * 1.3 });
+    topGrp.add(cyl(0.05, 0.055, 0.06, 12, new THREE.MeshStandardMaterial({ color: '#1d1c2e', roughness: 0.4 }), -0.58 + i * 0.28, 0.09, 0.16));
   }
   const cab = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.75, 0.90, 0.32), new THREE.Vector3(0.95, 1.04, 0.44), new THREE.Vector3(1.12, 0.72, 0.36), new THREE.Vector3(0.98, 0.18, 0.26)]), 20, 0.028, 8, false), new THREE.MeshStandardMaterial({ color: '#383848', roughness: 0.55 }));
   g.add(cab);
+  g.userData.updateCRT = (t) => {
+    drawCRT(t);
+    leds.forEach((l) => { l.mat.emissiveIntensity = 0.35 + 0.95 * (0.5 + 0.5 * Math.sin(t * 3.8 + l.phase)); });
+  };
   return g;
 }
 
@@ -339,3 +397,141 @@ export function floatingValue3D(text = '0$', col = '#7a84a8', edge = '#28066a') 
   m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.5 });
   m.castShadow = true; m.position.y = 0.28; return m;
 }
+
+// Live numbered wall clock with separate hour, minute & ticking second hand pivots!
+export function clock3D(r = 0.26, h0 = 9, m0 = 15, rimCol = '#d83846') {
+  const g = new THREE.Group();
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#fff9f0'; c.beginPath(); c.arc(128, 128, 120, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = rimCol; c.lineWidth = 18; c.stroke();
+  c.strokeStyle = '#28066a'; c.lineWidth = 5; c.beginPath(); c.arc(128, 128, 110, 0, Math.PI * 2); c.stroke();
+  for (let i = 0; i < 60; i++) {
+    const a = (i / 60) * Math.PI * 2 - Math.PI / 2;
+    const major = i % 5 === 0;
+    const r0 = major ? 82 : 94, r1 = 104;
+    c.strokeStyle = '#28066a'; c.lineWidth = major ? 5 : 2;
+    c.beginPath(); c.moveTo(128 + Math.cos(a) * r0, 128 + Math.sin(a) * r0);
+    c.lineTo(128 + Math.cos(a) * r1, 128 + Math.sin(a) * r1); c.stroke();
+  }
+  c.fillStyle = '#28066a'; c.font = '800 22px "DejaVu Sans", sans-serif';
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  [12, 3, 6, 9].forEach((n, idx) => {
+    const a = (idx / 4) * Math.PI * 2 - Math.PI / 2;
+    c.fillText(String(n), 128 + Math.cos(a) * 66, 128 + Math.sin(a) * 66);
+  });
+  const faceTex = new THREE.CanvasTexture(cv); faceTex.colorSpace = THREE.SRGBColorSpace;
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.05, r * 1.05, 0.06, 24), new THREE.MeshStandardMaterial({ color: rimCol, roughness: 0.4 }));
+  rim.rotation.x = Math.PI / 2; g.add(rim);
+  const face = new THREE.Mesh(new THREE.CircleGeometry(r, 24), new THREE.MeshBasicMaterial({ map: faceTex }));
+  face.position.z = 0.032; g.add(face);
+
+  const mkHand = (len, w, col, z) => {
+    const piv = new THREE.Group(); piv.position.z = z;
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, len, 0.01), new THREE.MeshBasicMaterial({ color: col }));
+    mesh.position.y = len * 0.42; piv.add(mesh); g.add(piv); return piv;
+  };
+  const hHand = mkHand(r * 0.48, r * 0.075, '#28066a', 0.042);
+  const mHand = mkHand(r * 0.72, r * 0.052, '#28066a', 0.048);
+  const sHand = mkHand(r * 0.80, r * 0.025, '#e83448', 0.054);
+  const pin = new THREE.Mesh(new THREE.CircleGeometry(r * 0.07, 12), new THREE.MeshBasicMaterial({ color: '#28066a' }));
+  pin.position.z = 0.058; g.add(pin);
+
+  const baseSec = h0 * 3600 + m0 * 60;
+  g.userData.updateClock = (t = 0) => {
+    const sec = baseSec + t * 1.0; // real-time tick!
+    const tickSec = Math.floor(sec) + Math.pow(sec - Math.floor(sec), 5) * 0.25;
+    sHand.rotation.z = -(tickSec / 60) * Math.PI * 2;
+    mHand.rotation.z = -(sec / 3600) * Math.PI * 2;
+    hHand.rotation.z = -(sec / 43200) * Math.PI * 2;
+  };
+  g.userData.updateClock(0);
+  return g;
+}
+
+// Soft stylized cartoon drifting cloud band for windows, backyard, street & rooftop skies
+export function cloudBand3D(y = 8, z = 24, span = 44, count = 6, tint = '#ffffff', op = 0.9) {
+  const g = new THREE.Group();
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128;
+  const c = cv.getContext('2d');
+  c.clearRect(0, 0, 256, 128);
+  c.fillStyle = tint;
+  [[72, 76, 46, 32], [118, 58, 52, 40], [166, 72, 48, 34], [122, 86, 86, 26]].forEach(([x, yy, rx, ry]) => {
+    c.beginPath(); c.ellipse(x, yy, rx, ry, 0, 0, Math.PI * 2); c.fill();
+  });
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide });
+  const clouds = [];
+  for (let i = 0; i < count; i++) {
+    const sc = 0.8 + hash(i * 11.3) * 0.95;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(5.8 * sc, 2.9 * sc), mat);
+    const x0 = -span * 0.5 + (i / count) * span;
+    m.position.set(x0, y + (hash(i * 5.7) - 0.5) * 2.2, z + (hash(i * 3.1) - 0.5) * 6);
+    m.userData = { x0, speed: 0.45 + hash(i * 7.9) * 0.55, span };
+    g.add(m); clouds.push(m);
+  }
+  g.userData.updateClouds = (t = 0) => {
+    clouds.forEach(m => {
+      const { x0, speed, span: sp } = m.userData;
+      const wrapped = (((x0 + t * speed + sp * 0.5) % sp) + sp) % sp - sp * 0.5;
+      m.position.x = wrapped;
+    });
+  };
+  return g;
+}
+
+// Rising translucent steam wisps for kitchen pot & bathroom hot-water air
+export function steamWisps3D(x = 0, y = 1.2, z = 0, col = '#ffffff', count = 6) {
+  const g = new THREE.Group(); g.position.set(x, y, z);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const c = cv.getContext('2d');
+  const gr = c.createRadialGradient(32, 32, 4, 32, 32, 30);
+  gr.addColorStop(0, 'rgba(255,255,255,0.65)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = gr; c.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(cv);
+  const puffs = [];
+  for (let i = 0; i < count; i++) {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.28, 0.28),
+      new THREE.MeshBasicMaterial({ map: tex, color: col, transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide })
+    );
+    m.userData = { phase: i / count, seed: i * 2.17 };
+    g.add(m); puffs.push(m);
+  }
+  g.userData.updateSteam = (t = 0) => {
+    puffs.forEach(m => {
+      const ph = ((t * 0.42 + m.userData.phase) % 1);
+      m.position.set(Math.sin(t * 1.4 + m.userData.seed) * (0.04 + ph * 0.14), ph * 0.95, 0);
+      m.scale.setScalar(0.55 + ph * 1.35);
+      m.material.opacity = Math.sin(ph * Math.PI) * 0.34;
+    });
+  };
+  return g;
+}
+
+// Cohesive @toi-histoire dark-indigo architectural crease lines (NEVER pure #000000!)
+// Unifies Three.js 3D furniture, lockers, desks, doors & walls directly with cartoon characters!
+export function addInkEdges(root, color = '#28066a', thresholdDeg = 32, opacity = 0.42) {
+  const lineMat = new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: false });
+  const targets = [];
+  root.traverse((obj) => {
+    if (!obj.isMesh || obj.isInstancedMesh || obj.userData?.noInk) return;
+    const g = obj.geometry;
+    if (!g) return;
+    if (['PlaneGeometry', 'CircleGeometry', 'SphereGeometry', 'TubeGeometry', 'ConeGeometry', 'BufferGeometry'].includes(g.type)) return;
+    const mat = obj.material;
+    if (mat && (mat.transparent && (mat.opacity ?? 1) < 0.85)) return;
+    if (mat && mat.type === 'ShaderMaterial') return;
+    if (obj.children.some(ch => ch.userData?.isInkEdge)) return;
+    targets.push(obj);
+  });
+  for (const m of targets) {
+    const eGeo = new THREE.EdgesGeometry(m.geometry, thresholdDeg);
+    const lines = new THREE.LineSegments(eGeo, lineMat);
+    lines.userData.isInkEdge = true;
+    lines.renderOrder = 1;
+    m.add(lines);
+  }
+  return root;
+}
+

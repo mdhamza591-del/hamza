@@ -60,6 +60,61 @@ export function animateDust(pts, t, calm = 1) {
   attr.needsUpdate = true;
 }
 
+// Universal v10 living-world animator: NOTHING in any Three.js background is ever frozen!
+export function animateSet(built, t, opts = {}) {
+  if (!built) return;
+  const calm = opts.silent ? 0.14 : (opts.calm ?? 1.0);
+  if (built.dust) animateDust(built.dust, t, calm);
+  if (built.fan) built.fan.rotation.y = t * (opts.fanSpeed ?? 2.6) * (opts.silent ? 0.35 : 1.0);
+  if (built.acFan) built.acFan.rotation.x = t * 5.2;
+  if (built.clocks) {
+    for (const clk of built.clocks) if (clk.userData?.updateClock) clk.userData.updateClock(t);
+  }
+  if (built.trees) {
+    built.trees.forEach((tr, i) => {
+      tr.rotation.z = Math.sin(t * 0.95 + i * 1.7) * 0.024 * calm;
+      tr.rotation.x = Math.cos(t * 0.72 + i * 2.3) * 0.012 * calm;
+    });
+  }
+  if (built.clouds) {
+    for (const cl of built.clouds) if (cl.userData?.updateClouds) cl.userData.updateClouds(t);
+  }
+  if (built.steam) {
+    for (const st of built.steam) if (st.userData?.updateSteam) st.userData.updateSteam(t);
+  }
+  if (built.pendant) {
+    built.pendant.rotation.z = Math.sin(t * 1.1) * 0.032 * calm;
+    built.pendant.rotation.x = Math.cos(t * 0.85) * 0.014 * calm;
+  }
+  if (built.bunting) {
+    built.bunting.rotation.x = Math.sin(t * 1.65) * 0.045 * calm;
+  }
+  if (built.consoleObj?.userData?.updateCRT) built.consoleObj.userData.updateCRT(t);
+  if (built.drip) {
+    const ph = (t * 0.78) % 1;
+    built.drip.position.y = 1.08 - ph * ph * 0.18;
+    built.drip.scale.setScalar(ph < 0.15 ? ph / 0.15 : (ph > 0.92 ? 0.2 : 1.0));
+  }
+  if (built.beacons) {
+    built.beacons.forEach((b, i) => {
+      const on = Math.sin(t * 2.8 + i * 1.9) > 0.2;
+      b.material.emissiveIntensity = on ? 1.8 : 0.2;
+      b.material.color.set(on ? '#ff4e64' : '#4a1828');
+    });
+  }
+  if (built.bulbLight) {
+    const base = built.bulbLight.userData.baseInt ?? built.bulbLight.intensity;
+    built.bulbLight.userData.baseInt = base;
+    built.bulbLight.intensity = base * (0.94 + 0.06 * Math.sin(t * 2.3));
+  }
+  if (built.bgWalkers) {
+    built.bgWalkers.forEach((w) => {
+      const u = (((t * w.speed + w.phase) % 1) + 1) % 1;
+      w.mesh.position.set(w.x0 + (w.x1 - w.x0) * u, w.y ?? 0, w.z0 + (w.z1 - w.z0) * u);
+    });
+  }
+}
+
 function makeLightRig(g, sunPos, sunTarget, sunCol, sunInt, hemiSky, hemiGnd, hemiInt, shadowBox = 8) {
   const hemi = new THREE.HemisphereLight(hemiSky, hemiGnd, hemiInt); g.add(hemi);
   const sun = new THREE.DirectionalLight(sunCol, sunInt);
@@ -177,24 +232,30 @@ export function buildCorridor() {
   const ex = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.28), new THREE.MeshBasicMaterial({ map: TEX.exitSignTex() }));
   ex.position.set(0, 2.68, 21.30); ex.rotation.y = Math.PI; g.add(ex);
 
-  // Sculpted organic trees & pitched-roof houses outside left windows!
+  // Sculpted organic trees, drifting clouds & pitched-roof houses outside left windows!
   const extGnd = new THREE.Mesh(new THREE.PlaneGeometry(40, 48), pbrMat(TEX.grassGround(6, 7), { roughness: 0.9, normalScale: 0.45 }));
   extGnd.rotation.x = -Math.PI / 2; extGnd.position.set(-20, -0.08, 9); g.add(extGnd);
+  const trees = [];
   for (let i = 0; i < 6; i++) {
     const tr = PROP.tree3D(0.95 + (i % 3) * 0.14, i + 2);
-    tr.position.set(-6.5 - (i % 2) * 3.2, -0.08, -1 + i * 4.2); g.add(tr);
+    tr.position.set(-6.5 - (i % 2) * 3.2, -0.08, -1 + i * 4.2); g.add(tr); trees.push(tr);
   }
+  const clouds = PROP.cloudBand3D(7.5, -16, 48, 6, '#fff8f0', 0.85); clouds.rotation.y = Math.PI / 2; clouds.position.x = -26; g.add(clouds);
   const hCols = ['#f0d6be', '#e9c8aa', '#f4e2ca'];
   for (let i = 0; i < 3; i++) {
     const hh = pitchedHouse(5.5, 4.2, 5.2, hCols[i], '#c45e48');
     hh.rotation.y = -Math.PI / 2; hh.position.set(-18, -0.08, 1 + i * 8.5); g.add(hh);
   }
+  // Live hallway wall clock over far end doorway
+  const hallClk = PROP.clock3D(0.26, 10, 42, '#d83846');
+  hallClk.position.set(-1.75, 2.52, 21.34); hallClk.rotation.y = Math.PI; g.add(hallClk);
 
+  PROP.addInkEdges(g, '#28066a', 34, 0.30);
   g.add(aoEdge(26, 0.42, 2.18, 0.01, 9, -Math.PI / 2, -Math.PI / 2, 0, 0.34));
   g.add(aoEdge(26, 0.42, -2.50, 0.01, 9, -Math.PI / 2, Math.PI / 2, 0, 0.28));
   const dust = makeDust(85, [4.6, 2.8, 12], '#fff0c8', 0.05); g.add(dust);
   const lights = makeLightRig(g, [-11, 6.2, -1.5], [1.6, 0.5, 5.5], '#ffdca6', 3.4, '#b8d4ff', '#6b4858', 0.88, 11);
-  return { group: g, dust, lights };
+  return { group: g, dust, lights, trees, clouds: [clouds], clocks: [hallClk] };
 }
 
 // ---------- 2. BEDROOM 3D (matches @toi-histoire vid2_steps/key_02.jpg!) ----------
@@ -244,12 +305,14 @@ export function buildBedroom() {
   const neigh = pitchedHouse(5.8, 3.8, 4.2, '#f2e4ce', '#d87a4e', '#8ec4e2');
   neigh.position.set(-2.0, -0.05, 12.6); g.add(neigh);
   const outTree = PROP.tree3D(1.05, 5); outTree.position.set(1.8, -0.05, 11.8); g.add(outTree);
+  const bClouds = PROP.cloudBand3D(5.8, 22, 34, 5, '#fff8f2', 0.88); g.add(bClouds);
 
+  PROP.addInkEdges(g, '#28066a', 34, 0.30);
   const ray = godRay(2.1, 4.0, -0.85, 1.35, 3.8, '#ffe2b4', 0.065); ray.rotation.z = 0.62; g.add(ray);
   g.add(aoEdge(7.2, 0.45, 0, 0.01, 5.42, -Math.PI / 2, Math.PI, 0, 0.34));
   const dust = makeDust(55, [4.6, 2.5, 4.2], '#fff0d8', 0.045); dust.position.set(0, 0, 2.8); g.add(dust);
   const lights = makeLightRig(g, [-5.5, 5.0, 9.5], [0.4, 1.0, 2.8], '#ffe2ba', 3.4, '#d0dcff', '#5e4678', 1.02, 7.5);
-  return { group: g, dust, lights };
+  return { group: g, dust, lights, bunting: bunt, trees: [outTree], clouds: [bClouds] };
 }
 
 // ---------- 3. BACKYARD 3D (matches @toi-histoire vid2_steps/key_03.jpg!) ----------
@@ -268,9 +331,11 @@ export function buildBackyard() {
     const b = PROP.bush3D(0.68, i + 7, true); b.position.set(i * 2.6, 0, 7.25); g.add(b);
   }
   // Clustered organic multi-puff trees framed left/right so yellow pitched house shines cleanly between them!
+  const trees = [];
   [[-4.9, 8.8, 1.48, 2], [-2.1, 9.6, 1.22, 5], [2.45, 9.0, 1.38, 9], [5.4, 8.9, 1.52, 13], [-8.0, 10.2, 1.55, 17]].forEach(([tx, tz, ts, sd]) => {
-    const tr = PROP.tree3D(ts, sd); tr.position.set(tx, 0, tz); g.add(tr);
+    const tr = PROP.tree3D(ts, sd); tr.position.set(tx, 0, tz); g.add(tr); trees.push(tr);
   });
+  const clouds = PROP.cloudBand3D(9.2, 22, 48, 7, '#ffffff', 0.90); g.add(clouds);
   // Cream & yellow pitched-roof neighbor houses rising prominently behind the hedge
   const h1 = pitchedHouse(6.4, 4.4, 5.2, '#f5e898', '#c85e46'); h1.position.set(-0.2, 0, 11.4); g.add(h1);
   const h2 = pitchedHouse(5.8, 3.8, 4.8, '#f4ebd4', '#d86650'); h2.position.set(-6.0, 0, 11.8); g.add(h2);
@@ -282,9 +347,10 @@ export function buildBackyard() {
   valSign.rotation.y = Math.PI;
   g.add(valSign);
 
+  PROP.addInkEdges(g, '#28066a', 34, 0.28);
   const dust = makeDust(45, [10, 3.2, 7], '#fff8dc', 0.04); dust.position.set(0, 0, 3); g.add(dust);
   const lights = makeLightRig(g, [-8.5, 10.5, 3.5], [0, 0.5, 3.5], '#fff0ce', 3.4, '#88c6ff', '#5e8842', 0.92, 10);
-  return { group: g, dust, valSign, lights };
+  return { group: g, dust, valSign, lights, trees, clouds: [clouds] };
 }
 
 // ---------- 4. BUNKER / SCI-FI LAB 3D (matches @toi-histoire vid1_iq/key_04.jpg!) ----------
@@ -323,18 +389,23 @@ export function buildBunker() {
   }
   // Foreground sci-fi console on viewer-LEFT (+X) facing camera (-Z) so CRT, gauges & cable shine!
   const consoleObj = PROP.bunkerConsole3D();
-  consoleObj.position.set(1.22, 0, 2.15);
-  consoleObj.rotation.y = Math.PI - 0.52;
+  consoleObj.position.set(-1.18, 0, 2.18);
+  consoleObj.rotation.y = -0.58;
   g.add(consoleObj);
+
+  const beaconMat = new THREE.MeshStandardMaterial({ color: '#ff4e64', emissive: '#ff344c', emissiveIntensity: 1.5, roughness: 0.2 });
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 10), beaconMat);
+  beacon.position.set(-1.95, 2.98, 7.36); g.add(beacon);
 
   g.add(cyl(0.03, 0.03, 0.55, 6, barM, 0.2, 3.32, 3.5, false, false));
   g.add(new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), new THREE.MeshBasicMaterial({ color: '#fff8d4' })).translateX(0.2).translateY(3.04).translateZ(3.5));
-  const pt = new THREE.PointLight('#ffe0a8', 9.5, 14, 1.2); pt.position.set(0.2, 2.85, 2.8); g.add(pt);
+  const pt = new THREE.PointLight('#ffd488', 9.5, 16, 1.2); pt.position.set(0.35, 2.75, 2.65); g.add(pt);
 
+  PROP.addInkEdges(g, '#220e4a', 34, 0.34);
   g.add(aoEdge(10, 0.45, 0, 0.01, 7.38, -Math.PI / 2, Math.PI, 0, 0.40));
-  const dust = makeDust(65, [6.5, 3.0, 5.5], '#a8c8ff', 0.048); dust.position.set(0, 0, 3.5); g.add(dust);
-  const lights = makeLightRig(g, [-4.5, 5.2, 1.0], [0.4, 0.6, 3.8], '#c4d8ff', 3.4, '#6e90d8', '#2a2852', 1.15, 7.5);
-  return { group: g, dust, consoleObj, lights };
+  const dust = makeDust(65, [6.5, 3.0, 5.5], '#ffe8b8', 0.048); dust.position.set(0, 0, 3.5); g.add(dust);
+  const lights = makeLightRig(g, [-4.5, 5.2, 1.0], [0.4, 0.6, 3.8], '#d8e4ff', 3.8, '#5f7ec8', '#222048', 0.85, 7.5);
+  return { group: g, dust, consoleObj, lights, beacons: [beacon], bulbLight: pt };
 }
 
 // ---------- 5. KITCHEN 3D (normal-mapped checker tiles + beveled cabinets + morning sunbeam) ----------
@@ -356,11 +427,13 @@ export function buildKitchen() {
   g.add(box(0.25, 1.6, 3.0, wallM, 3.2, 1.8, 0.8, true, true));
   g.add(box(0.25, 1.6, 2.2, wallM, 3.2, 1.8, 4.9, true, true));
   const win = PROP.windowFrame3D(1.65, 1.55, false); win.rotation.y = -Math.PI / 2; win.position.set(3.12, 1.8, 3.05); g.add(win);
+  const kTree = PROP.tree3D(0.95, 14); kTree.position.set(6.5, -0.05, 3.2); g.add(kTree);
+  const kClouds = PROP.cloudBand3D(5.5, 12, 28, 4, '#fff8e8', 0.86); kClouds.rotation.y = -Math.PI / 2; kClouds.position.x = 14; g.add(kClouds);
   const kRay = godRay(2.6, 4.2, 1.35, 1.4, 3.1, '#ffd98f', 0.12); kRay.rotation.z = -0.68; g.add(kRay);
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 8), new THREE.MeshStandardMaterial({ color: '#fff0d8', roughness: 0.92 }));
   ceil.rotation.x = Math.PI / 2; ceil.position.set(0, 3.2, 3); g.add(ceil);
 
-  // Beveled cabinets, counter, fridge, stove, pot, spice jars, clock
+  // Beveled cabinets, counter, fridge, stove, pot, spice jars, live clock & swaying pendant!
   const cabWood = new THREE.MeshStandardMaterial({ color: '#cf823f', roughness: 0.52 });
   const cabTrim = new THREE.MeshStandardMaterial({ color: '#8f4f1f', roughness: 0.65 });
   const knobM = new THREE.MeshStandardMaterial({ color: '#dce4f0', metalness: 0.85, roughness: 0.25 });
@@ -381,16 +454,20 @@ export function buildKitchen() {
   g.add(rbox(0.95, 1.98, 0.82, 0.08, new THREE.MeshStandardMaterial({ color: '#8ac0cc', roughness: 0.32, metalness: 0.15 }), -2.48, 0.99, 5.05));
   g.add(rbox(0.92, 0.05, 0.62, 0.015, new THREE.MeshStandardMaterial({ color: '#2b2d3c', roughness: 0.35, metalness: 0.5 }), 0.25, 0.96, 5.08));
   g.add(cyl(0.18, 0.16, 0.22, 16, new THREE.MeshStandardMaterial({ color: '#d4dce6', metalness: 0.85, roughness: 0.22 }), 0.12, 1.09, 5.05));
+  const steam = PROP.steamWisps3D(0.12, 1.24, 5.05, '#fffaf0', 6); g.add(steam);
   ['#e0503e', '#e8aa38', '#4fa054', '#c85a2c'].forEach((jc, i) => g.add(cyl(0.05, 0.05, 0.16, 10, new THREE.MeshStandardMaterial({ color: jc, roughness: 0.3 }), 1.2 + i * 0.18, 1.02, 5.18)));
-  const clk = new THREE.Mesh(new THREE.CircleGeometry(0.28, 24), new THREE.MeshBasicMaterial({ map: TEX.clockTex(7, 45) }));
-  clk.position.set(0.35, 2.18, 5.44); clk.rotation.y = Math.PI; g.add(clk);
-  g.add(cyl(0.015, 0.015, 0.85, 6, new THREE.MeshBasicMaterial({ color: '#2b2030' }), 0.1, 2.78, 3.0, false, false));
-  g.add(cyl(0.08, 0.26, 0.18, 16, new THREE.MeshStandardMaterial({ color: '#f2c468', emissive: '#ffba52', emissiveIntensity: 0.55, roughness: 0.3 }), 0.1, 2.32, 3.0, false, false));
+  const kClk = PROP.clock3D(0.28, 7, 45, '#e07a3c');
+  kClk.position.set(0.35, 2.18, 5.44); kClk.rotation.y = Math.PI; g.add(kClk);
+  const pendant = new THREE.Group(); pendant.position.set(0.1, 3.2, 3.0);
+  pendant.add(cyl(0.015, 0.015, 0.85, 6, new THREE.MeshBasicMaterial({ color: '#2b2030' }), 0, -0.42, 0, false, false));
+  pendant.add(cyl(0.08, 0.26, 0.18, 16, new THREE.MeshStandardMaterial({ color: '#f2c468', emissive: '#ffba52', emissiveIntensity: 0.55, roughness: 0.3 }), 0, -0.88, 0, false, false));
+  g.add(pendant);
 
+  PROP.addInkEdges(g, '#28066a', 34, 0.30);
   g.add(aoEdge(8.2, 0.48, 0, 0.01, 4.72, -Math.PI / 2, Math.PI, 0, 0.35));
   const dust = makeDust(60, [5, 2.6, 5], '#ffe8a8', 0.055); dust.position.set(0, 0, 2); g.add(dust);
   const lights = makeLightRig(g, [9.5, 4.8, 3.1], [-0.5, 0.4, 3.0], '#ffcf88', 3.6, '#fff0d0', '#8c563a', 0.95, 6.5);
-  return { group: g, dust, lights };
+  return { group: g, dust, lights, clocks: [kClk], pendant, steam: [steam], trees: [kTree], clouds: [kClouds] };
 }
 
 // ---------- 6. CLASSROOM 3D (normal-mapped wood planks + beveled desk3D sets + outside organic trees!) ----------
@@ -405,7 +482,7 @@ export function buildClassroom() {
   const cb = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.5), new THREE.MeshStandardMaterial({ map: TEX.chalkboardTex(), roughness: 0.9 }));
   cb.position.set(-0.2, 1.82, 7.42); cb.rotation.y = Math.PI; g.add(cb);
   g.add(rbox(4.4, 0.08, 0.14, 0.015, new THREE.MeshStandardMaterial({ color: '#8f5932', roughness: 0.65 }), -0.2, 1.05, 7.38));
-  const clk = new THREE.Mesh(new THREE.CircleGeometry(0.24, 24), new THREE.MeshBasicMaterial({ map: TEX.clockTex(10, 15) }));
+  const clk = PROP.clock3D(0.24, 10, 15, '#d83846');
   clk.position.set(-2.95, 2.55, 7.44); clk.rotation.y = Math.PI; g.add(clk);
   g.add(box(0.25, 3.4, 10, wallM, 4.1, 1.7, 3.5, false, true));
   g.add(box(0.28, 1.0, 10, dado, 4.06, 0.5, 3.5, false, true));
@@ -417,6 +494,7 @@ export function buildClassroom() {
   g.add(box(0.25, 0.55, 10, wallM, -3.9, 3.12, 3.5, true, true));
   for (let z = 0; z <= 7.2; z += 3.0) g.add(box(0.28, 1.9, 0.8, wallM, -3.9, 1.95, z, true, true));
   const extT = PROP.tree3D(1.15, 3); extT.position.set(-7.5, -0.1, 3.5); g.add(extT);
+  const cClouds = PROP.cloudBand3D(5.8, -14, 30, 5, '#fff8f0', 0.86); cClouds.rotation.y = Math.PI / 2; cClouds.position.x = -15; g.add(cClouds);
   g.add(godRay(2.5, 4.4, -1.2, 1.4, 3.2, '#ffebb8', 0.08));
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 10), new THREE.MeshStandardMaterial({ color: '#f6ebd6', roughness: 0.94 }));
   ceil.rotation.x = Math.PI / 2; ceil.position.set(0, 3.4, 3.5); g.add(ceil);
@@ -433,9 +511,10 @@ export function buildClassroom() {
   for (let r = 0; r < 3; r++) for (let k = -1; k <= 1; k++) {
     const dk = PROP.desk3D(1.18, 0.62, '#c88c4e'); dk.position.set(k * 1.95, 0, 2.95 + r * 1.45); g.add(dk);
   }
+  PROP.addInkEdges(g, '#28066a', 34, 0.30);
   const dust = makeDust(70, [6, 2.8, 7], '#fff2cc', 0.05); dust.position.set(0, 0, 3); g.add(dust);
   const lights = makeLightRig(g, [-10, 5.8, 0.5], [1.2, 0.3, 4.2], '#ffe0ad', 3.2, '#cce2ff', '#6c5a4e', 0.9, 8.5);
-  return { group: g, dust, fan, lights };
+  return { group: g, dust, fan, lights, clocks: [clk], trees: [extT], clouds: [cClouds] };
 }
 
 // ---------- 7. CANTEEN 3D ----------
@@ -454,11 +533,15 @@ export function buildCanteen() {
     for (const bx of [-1.1, 1.1]) g.add(rbox(0.08, 0.72, 0.72, 0.015, lM, tx + bx, 0.36, tz));
     for (const bz of [-0.68, 0.68]) g.add(rbox(2.6, 0.06, 0.30, 0.015, tM, tx, 0.44, tz + bz));
   }
+  const canteenClk = PROP.clock3D(0.28, 12, 30, '#3878a8');
+  canteenClk.position.set(0, 2.55, 9.35); canteenClk.rotation.y = Math.PI; g.add(canteenClk);
+  PROP.addInkEdges(g, '#28066a', 34, 0.30);
+  const dust = makeDust(55, [8, 3.0, 8], '#fff2d8', 0.045); dust.position.set(0, 0, 4); g.add(dust);
   const lights = makeLightRig(g, [-4, 7.5, 1.0], [0, 0, 4.5], '#fff0d4', 2.4, '#d8e4ee', '#505868', 0.95, 9);
-  return { group: g, lights };
+  return { group: g, lights, dust, clocks: [canteenClk] };
 }
 
-// ---------- 8. BATHROOM 3D (normal-mapped slate tiles + live mirror + FIXED rear door light leak!) ----------
+// ---------- 8. BATHROOM 3D (normal-mapped slate tiles + live mirror + animated drip + steam!) ----------
 export function buildBathroom(renderer) {
   const g = new THREE.Group();
   const tMat = pbrMat(TEX.checkTile('#1d3258', '#152544', 5, 4, 0.16), { metalness: 0.14, normalScale: 0.85 });
@@ -471,7 +554,6 @@ export function buildBathroom(renderer) {
   g.add(box(5.6, 3.1, 0.2, tMat, 0, 1.55, -0.7, false, true));
   g.add(rbox(1.06, 2.22, 0.08, 0.02, new THREE.MeshStandardMaterial({ color: '#3b251e', roughness: 0.65 }), -0.72, 1.11, -0.58, false, true));
   g.add(new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 10), new THREE.MeshStandardMaterial({ color: '#d8b46c', metalness: 0.85, roughness: 0.25 })).translateX(-0.32).translateY(1.02).translateZ(-0.52));
-  // Subtle dim hallway crack strip tucked softly at door edge
   g.add(box(0.92, 0.014, 0.02, new THREE.MeshBasicMaterial({ color: '#42362a' }), -0.72, 0.008, -0.55, false, false));
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 5.8), new THREE.MeshStandardMaterial({ color: '#10172e', roughness: 0.9 }));
   ceil.rotation.x = Math.PI / 2; ceil.position.set(0, 3.1, 2.2); g.add(ceil);
@@ -485,6 +567,7 @@ export function buildBathroom(renderer) {
   g.add(rbox(0.035, 0.035, 0.18, 0.01, chrome, 0, 1.12, 3.84));
   const drip = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 10), new THREE.MeshStandardMaterial({ color: '#a8e2ff', emissive: '#6cc8ff', emissiveIntensity: 0.6, roughness: 0.05 }));
   drip.position.set(0, 1.08, 3.76); g.add(drip);
+  const bSteam = PROP.steamWisps3D(0, 1.02, 3.72, '#cfe4ff', 5); g.add(bSteam);
   g.add(cyl(0.06, 0.065, 0.22, 12, new THREE.MeshStandardMaterial({ color: '#2ea89c', roughness: 0.25 }), -0.78, 1.03, 3.68));
   g.add(cyl(0.05, 0.046, 0.16, 12, new THREE.MeshStandardMaterial({ color: '#eef4fc', roughness: 0.2 }), 0.78, 1.00, 3.68));
   g.add(cyl(0.012, 0.012, 0.24, 6, new THREE.MeshStandardMaterial({ color: '#e85060' }), 0.76, 1.09, 3.68));
@@ -519,28 +602,30 @@ export function buildBathroom(renderer) {
     `,
   });
   const mirrorPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.78, 1.18), mirrorMat);
-  mirrorPlane.position.set(0, 1.82, 4.035); mirrorPlane.rotation.y = Math.PI; g.add(mirrorPlane);
+  mirrorPlane.position.set(0, 1.82, 4.035); mirrorPlane.rotation.y = Math.PI; mirrorPlane.userData.noInk = true; g.add(mirrorPlane);
 
+  PROP.addInkEdges(g, '#160d38', 34, 0.34);
   const hemi = new THREE.HemisphereLight('#6f96d8', '#141e38', 0.82); g.add(hemi);
   const lamp = new THREE.PointLight('#c4e0ff', 7.2, 10, 1.5); lamp.position.set(0, 2.48, 3.65); lamp.castShadow = false; g.add(lamp);
   const key = new THREE.DirectionalLight('#a6ceff', 1.45); key.position.set(-3.5, 4.5, 0.5); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); g.add(key);
   const dust = makeDust(45, [3.8, 2.2, 3.2], '#a8d4ff', 0.04); dust.position.set(0, 0, 2.2); g.add(dust);
-  return { group: g, mirrorRT, mirrorMat, mirrorPlane, lamp, drip, dust };
+  return { group: g, mirrorRT, mirrorMat, mirrorPlane, lamp, bulbLight: lamp, drip, steam: [bSteam], dust };
 }
 
-// ---------- 9. STREET 3D (asphalt, sidewalks, car3D, streetLamp3D, trees, glowing buildings) ----------
+// ---------- 9. STREET 3D (asphalt, sidewalks, car3D, streetLamp3D, swaying trees, drifting clouds) ----------
 export function buildStreet() {
   const g = new THREE.Group();
   const road = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 36), pbrMat(TEX.asphaltRoad(1, 7), { roughness: 0.82, normalScale: 0.72 }));
   road.rotation.x = -Math.PI / 2; road.position.set(0, 0, 10); road.receiveShadow = true; g.add(road);
   const curbM = new THREE.MeshStandardMaterial({ color: '#c4bcc8', roughness: 0.75 });
   const swMat = pbrMat(TEX.cobblestone(2, 10), { roughness: 0.72, normalScale: 0.7 });
+  const trees = [];
   for (const sd of [-1, 1]) {
     const sw = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 36), swMat);
     sw.rotation.x = -Math.PI / 2; sw.position.set(sd * 6.3, 0.14, 10); sw.receiveShadow = true; g.add(sw);
     g.add(rbox(0.28, 0.16, 36, 0.03, curbM, sd * 4.25, 0.08, 10));
     const lamp = PROP.streetLamp3D(); lamp.position.set(sd * 4.7, 0.14, 6.2); lamp.rotation.y = sd < 0 ? 0 : Math.PI; g.add(lamp);
-    const tr = PROP.tree3D(1.15, sd < 0 ? 4 : 8); tr.position.set(sd * 6.6, 0.14, 10.5); g.add(tr);
+    const tr = PROP.tree3D(1.15, sd < 0 ? 4 : 8); tr.position.set(sd * 6.6, 0.14, 10.5); g.add(tr); trees.push(tr);
   }
   const car = PROP.car3D('#d83846'); car.position.set(1.85, 0, 6.8); car.rotation.y = Math.PI / 2; g.add(car);
   const car2 = PROP.car3D('#3c78d8'); car2.position.set(-2.05, 0, 14.5); car2.rotation.y = -Math.PI / 2; g.add(car2);
@@ -556,12 +641,14 @@ export function buildStreet() {
       g.add(box(0.12, 1.25, 0.95, (i + ry + rz) % 2 === 0 ? winGlow : winDark, sd * 8.38, 2.6 + ry * 2.5, bz + rz * 1.8, false, false));
     }
   }
+  const sClouds = PROP.cloudBand3D(11.5, 28, 48, 6, '#ffd8c4', 0.78); g.add(sClouds);
+  PROP.addInkEdges(g, '#28066a', 34, 0.28);
   const dust = makeDust(55, [9, 3.8, 12], '#ffdfc0', 0.045); g.add(dust);
   const lights = makeLightRig(g, [-10, 7.2, 2.5], [0, 0.8, 7.5], '#ffc086', 3.4, '#8894d8', '#483458', 0.88, 12);
-  return { group: g, dust, car, lights };
+  return { group: g, dust, car, lights, trees, clouds: [sClouds] };
 }
 
-// ---------- 10. ROOFTOP 3D (sunset city skyline, parapet, water tank, vents, string lights) ----------
+// ---------- 10. ROOFTOP 3D (sunset skyline, parapet, water tank, spinning AC fan, blinking beacons, clouds!) ----------
 export function buildRooftop() {
   const g = new THREE.Group();
   const deck = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), pbrMat(TEX.concreteBunker(5, 5), { roughness: 0.86, normalScale: 0.72 }));
@@ -570,27 +657,43 @@ export function buildRooftop() {
   g.add(rbox(14.4, 1.1, 0.45, 0.05, parM, 0, 0.55, 9.8));
   g.add(rbox(0.45, 1.1, 14, 0.05, parM, -6.9, 0.55, 3));
   g.add(rbox(0.45, 1.1, 14, 0.05, parM, 6.9, 0.55, 3));
-  // Water tank + AC vent + warm glowing roof string lights
+  // Water tank + AC unit w/ spinning fan + warm glowing roof string lights
   const wtM = new THREE.MeshStandardMaterial({ color: '#6b5446', roughness: 0.82 });
   g.add(cyl(0.95, 0.98, 1.8, 14, wtM, -3.9, 2.2, 7.2));
   for (const lx of [-0.6, 0.6]) for (const lz of [-0.6, 0.6]) g.add(cyl(0.06, 0.06, 1.35, 6, new THREE.MeshStandardMaterial({ color: '#2b2438' }), -3.9 + lx, 0.67, 7.2 + lz));
   g.add(rbox(1.5, 0.9, 1.0, 0.05, pbrMat(TEX.metalPanel('#646c8a', 1, 1), { roughness: 0.48 }), 3.2, 0.45, 6.8));
+  const acFan = new THREE.Group(); acFan.position.set(3.2, 0.45, 6.28);
+  const blM = new THREE.MeshStandardMaterial({ color: '#1f2438', roughness: 0.5 });
+  for (let i = 0; i < 4; i++) {
+    const bl = rbox(0.58, 0.11, 0.03, 0.008, blM, 0, 0, 0, false, false);
+    bl.rotation.z = (i / 4) * Math.PI * 2; acFan.add(bl);
+  }
+  acFan.rotation.y = Math.PI / 2; g.add(acFan);
+
   const rope = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(-4.2, 2.78, 4.9), new THREE.Vector3(0, 2.28, 4.9), new THREE.Vector3(4.2, 2.78, 4.9)), 20, 0.015, 6, false), new THREE.MeshBasicMaterial({ color: '#28183c' }));
   g.add(rope);
   for (let i = 0; i < 9; i++) {
     const t = (i + 0.5) / 9, bx = -4.2 + 8.4 * t, by = 2.78 - 4 * 0.50 * t * (1 - t);
     g.add(new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), new THREE.MeshBasicMaterial({ color: '#ffe49e' })).translateX(bx).translateY(by - 0.08).translateZ(4.9));
   }
-  // Distant sunset city skyline silhouettes w/ glowing windows
+  PROP.addInkEdges(g, '#28066a', 34, 0.28);
+
+  // Distant sunset city skyline silhouettes (noInk so distance stays painterly!) + blinking aviation beacons!
   const skyM = new THREE.MeshStandardMaterial({ color: '#2d2458', roughness: 0.8 });
   const winGlow = new THREE.MeshBasicMaterial({ color: '#ffca78' });
+  const beacons = [];
   [[-12, 9, 26], [-7.5, 13, 28], [-2.5, 11, 30], [2.8, 16, 27], [8.5, 10, 25], [14, 14, 29]].forEach(([bx, bh, bz], idx) => {
-    g.add(box(4.4, bh, 4.2, skyM, bx, bh / 2 - 4, bz, false, false));
+    const tw = box(4.4, bh, 4.2, skyM, bx, bh / 2 - 4, bz, false, false); tw.userData.noInk = true; g.add(tw);
     for (let r = 0; r < 4; r++) if ((r + idx) % 2 === 0) g.add(box(0.55, 0.45, 0.1, winGlow, bx + (r - 1.5) * 0.85, bh - 6 - r * 1.4, bz - 2.12, false, false));
+    if (idx % 2 === 1) {
+      const bm = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), new THREE.MeshStandardMaterial({ color: '#ff4e64', emissive: '#ff344c', emissiveIntensity: 1.5 }));
+      bm.position.set(bx, bh - 3.7, bz); g.add(bm); beacons.push(bm);
+    }
   });
+  const rClouds = PROP.cloudBand3D(9.5, 34, 58, 7, '#ffc6a8', 0.72); g.add(rClouds);
   const dust = makeDust(55, [8, 3.0, 6], '#ffd4a0', 0.045); dust.position.set(0, 0, 3); g.add(dust);
   const lights = makeLightRig(g, [-6, 4.2, 16], [0, 0.8, 2.5], '#ffaa72', 3.6, '#8c6ab8', '#422854', 0.9, 10);
-  return { group: g, dust, lights };
+  return { group: g, dust, lights, acFan, beacons, clouds: [rClouds] };
 }
 
 // ---------- 11. VOID 3D ----------
@@ -612,15 +715,17 @@ export function buildDeskInsert() {
   const pen = cyl(0.032, 0.032, 0.65, 10, new THREE.MeshStandardMaterial({ color: '#2662d8', roughness: 0.25, metalness: 0.3 }), -1.15, 0.035, 0.25);
   pen.rotation.z = Math.PI / 2; pen.rotation.y = 0.55; g.add(pen);
   const slatM = new THREE.MeshBasicMaterial({ color: '#000' });
-  const mull = box(0.18, 0.08, 6.0, slatM, -0.9, 2.2, 0, true, false);
-  const mull2 = box(6.0, 0.08, 0.18, slatM, 0, 2.2, -0.6, true, false);
+  const mull = box(0.18, 0.08, 6.0, slatM, -0.9, 2.2, 0, true, false); mull.userData.noInk = true;
+  const mull2 = box(6.0, 0.08, 0.18, slatM, 0, 2.2, -0.6, true, false); mull2.userData.noInk = true;
   g.add(mull, mull2);
+  PROP.addInkEdges(g, '#28066a', 34, 0.34);
+  const dust = makeDust(36, [4, 1.5, 3], '#ffe8b4', 0.035); g.add(dust);
   makeLightRig(g, [-3.8, 4.2, -1.8], [0, 0, 0], '#ffdca0', 3.4, '#ffe8c8', '#523426', 0.9, 4.5);
-  return { group: g, bag };
+  return { group: g, bag, dust };
 }
 
 // ---------- DATA-DRIVEN UNIVERSAL ROOM COMPOSER: buildCustomRoom(spec) ----------
-// Generate ANY new interior/exterior scene for future scripts with zero boilerplate!
+// Generate ANY new interior/exterior scene for future scripts with zero boilerplate + unified ink edges!
 export function buildCustomRoom(spec = {}) {
   const g = new THREE.Group();
   const W = spec.width ?? 8, D = spec.depth ?? 8, H = spec.height ?? 3.2;
@@ -653,6 +758,7 @@ export function buildCustomRoom(spec = {}) {
     ceil.rotation.x = Math.PI / 2; ceil.position.set(0, H, D / 2 - 1); g.add(ceil);
     g.add(aoEdge(W, 0.42, 0, 0.01, D - 1.15, -Math.PI / 2, Math.PI, 0, 0.34));
   }
+  const clocks = [], trees = [], steam = [], clouds = [];
   const propFns = {
     desk: p => PROP.desk3D(p.w, p.d, p.col),
     bed: p => PROP.bed3D(p.col),
@@ -662,13 +768,16 @@ export function buildCustomRoom(spec = {}) {
     bunting: p => PROP.bunting3D(p.w, p.n),
     console: () => PROP.bunkerConsole3D(),
     backpack: p => PROP.backpack3D(p.open ?? true),
-    tree: p => PROP.tree3D(p.s ?? 1, p.seed ?? 1),
+    tree: p => { const t = PROP.tree3D(p.s ?? 1, p.seed ?? 1); trees.push(t); return t; },
     bush: p => PROP.bush3D(p.s ?? 1, p.seed ?? 2, p.flowers ?? true),
     hedge: p => PROP.hedge3D(p.len ?? 8, p.h ?? 1.2, p.d ?? 0.8),
     plant: p => PROP.pottedPlant3D(p.s ?? 1),
     car: p => PROP.car3D(p.col),
     lamp: () => PROP.streetLamp3D(),
     value: p => PROP.floatingValue3D(p.text || '0$', p.col, p.edge),
+    clock: p => { const c = PROP.clock3D(p.r ?? 0.26, p.h0 ?? 9, p.m0 ?? 0, p.rimCol); clocks.push(c); return c; },
+    steam: p => { const s = PROP.steamWisps3D(0, 0, 0, p.col, p.count ?? 5); steam.push(s); return s; },
+    clouds: p => { const c = PROP.cloudBand3D(p.y ?? 8, p.z ?? 20, p.span ?? 40, p.count ?? 5, p.tint, p.op); clouds.push(c); return c; },
   };
   for (const item of (spec.props || [])) {
     const fn = propFns[item.type]; if (!fn) continue;
@@ -678,11 +787,12 @@ export function buildCustomRoom(spec = {}) {
     if (item.scale) obj.scale.setScalar(item.scale);
     g.add(obj);
   }
+  PROP.addInkEdges(g, spec.inkColor || '#28066a', 34, spec.inkOpacity ?? 0.30);
   const dust = makeDust(spec.dustCount ?? 60, [W * 0.7, H * 0.85, D * 0.7], spec.dustColor || '#fff0cb', 0.045);
   dust.position.set(0, 0, D / 2 - 1); g.add(dust);
   const lights = makeLightRig(
     g, spec.sunPos || [-6, 5.5, 1.5], spec.sunTarget || [0, 0.6, D / 2 - 1],
     spec.sunCol || '#ffdfa8', spec.sunInt ?? 3.2, spec.hemiSky || '#b8d4ff', spec.hemiGnd || '#584468', spec.hemiInt ?? 0.9, Math.max(W, D)
   );
-  return { group: g, dust, lights };
+  return { group: g, dust, lights, clocks, trees, steam, clouds };
 }

@@ -1,29 +1,33 @@
-# toi-style (v9) — 100% Pure-Code Blender 4.2 Cycles + Three.js r188 (Zero Image Gen)
+# `toi-style` v10 — 100% Pure-Code Live Interactive `Three.js r188` + `Motion 15.1`
 
-Complete upgraded **`toi-style` v9** skill package for creating hyper-detailed, `@toi-histoire`-matching **"What If"** animated story videos (`1920x1080`, `30 fps`, MP4) **100% in code** — **ZERO `generate_image`, ZERO external photos, ZERO downloaded `.glb`/`.hdr` files** — starring the **golden-yellow hoodie hero (`#f6c418`)** with electric cyan-blue drawstrings (`#12a8ff`) and unified `#28066a` electric purple-indigo ink outlines.
+Make hyper-detailed, cinematic 16:9 (`1920x1080`, `30 fps`) **yellow-hoodie `@toi-histoire`-style** story videos **100% in code** — **ZERO image generation, ZERO static background PNGs, ZERO frozen Blender Cycles plates!**
 
-- **`engine_cycles/` (v9 PRIMARY — 100% Pure-Code Blender 4.2.3 LTS Cycles `bpy` + `AgX - Punchy` + OpenImageDenoise 2.x!):**
-  - `materials_bpy.py` — Procedural `Principled BSDF v2` shader nodes (Noise, Voronoi, Wave, Brick, Bump, `Coat Weight`, `Sheen Weight`, `Subsurface Weight`, `samples=1` crease AO, architectural shadow-bypass glass, pure-math packed `rocket`/`radar`/`scope` textures).
-  - `assets_bpy.py` & `props_bpy.py` — `BOOLEAN EXACT` recessed window/door cutouts, pleated sine-wave curtains, **recursive branching `CURVE` trees + 6-vertex ovate 3D leaf blades** (NO spheres/icosahedrons — casts real dappled leaf shadows!), **3D scalloped terracotta roof rows**, rolling hills, `3,200` curved grass blades, crimson beveled lockers, CRT bunker console (flush radar/oscilloscope + brass knobs + glowing buttons + coiled cable), blast door w/ red torus wheel lock, and **flat undistorted real Cycles bathroom mirror**.
-  - `sets_bpy.py` — `6` hero benchmark sets (`bedroom`, `backyard`, `bunker`, `corridor`, `rooftop`, `bathroom`) + JSON **`build_custom_set(spec)`** for ANY future "What If" room/exterior using **Nishita physical sky** & **`AgX - Punchy`**.
-  - `render_cycles.py` — Headless Blender runner outputting plates + `meta.json`.
-  - `composite_v9.js` — Composites crisp supersampled `#28066a` cel characters (`engine25d/character_v8.js`) over pure-code Cycles plates + grounded contact/cast shadows + `0$` shadow signs + `validator_v8.js` real pixel gate (**`6/6 PASS` in `14 s`!**).
-- **`assets/cycles_plates/`** — `6` included pure-code Blender Cycles plates (`1280x720`, `20` adaptive samples + OIDN 2.x, `meta.json`).
-- **`engine3d/` (v9-Upgraded Live Three.js `r188` + WebGL2):** Upgraded to **`THREE.AgXToneMapping`**, **24-tap Golden-Angle Vogel Disk CoC bokeh** (foreground bleed guard, zero 8-tap ghosting!), and **branching `TubeGeometry` + painted alpha-cutout leaf cards (`alphaTest: 0.42`, `customDepthMaterial` dappled shadows)** on `tree3D` & `bush3D`.
-- **`engine25d/`** — Zero-bug golden-yellow hoodie cel rig (`hand-over-cuff` fix, `14` built-in cast + `defineCharacter()`), `plate25d.js`, and real pixel `validator_v8.js`.
-- **`engine/`** — Untouched 2D Canvas v2 fallback (`realism.js`, `toi_kit.js`, `fx.js`, `continuity.js`).
+## What Changed in v10
+- **Live Interactive `Three.js r188` + `Motion 15.1` ONLY (`engine3d/`):** Every background moves and breathes on every frame (`42%–86%` verified pixel motion across `1.2 s` — zero Ken Burns slides!).
+- **New `engine3d/motion3d.js`:** Official `motion@15.1.0` + `motion/three` (`threeEffect`) paired with deterministic analytically solved spring physics (`mSpring`, `mTrack`, `mStagger`, `mCamera`, `mImpactShake`, `mBreath`, `mEyeLife`, `mBlink`, `mTalk`) so live previews and parallel headless chunk renders match frame-for-frame.
+- **Unified `#28066a` Indigo Crease Ink (`PROP.addInkEdges`):** Subtle dark-indigo architectural lines unify lockers, desks, chairs, cabinets, windows, doors, and props directly with cartoon characters (while skipping spheres, foliage, glass, planes & distant skylines so depth stays painterly).
+- **True 3D Character-in-World Occlusion & Grounding:** Characters (`depthTest: true`, `castShadow: true`, `customDepthMaterial`) stand *behind* classroom desks, bunker consoles, and foreground grass, cast sun-aligned directional shadows, and carry a soft 8-tap feathered lavender-white outer head halo on dark scenes.
+- **Living Animated World Props (`animateSet`):**
+  - Live numbered `clock3D` (hour, minute & ticking second hands)
+  - Spinning ceiling fan (`classroom`) & rooftop AC fan (`rooftop`)
+  - Branching `CatmullRomCurve3` / `TubeGeometry` trees with painted alpha-cutout leaf cards swaying in the wind
+  - Drifting `cloudBand3D` across windows, backyard, street & rooftop skies
+  - Rising `steamWisps3D` (`kitchen` pot & `bathroom` sink)
+  - Live animated `bunkerConsole3D()` (rotating green radar sweep + scrolling oscilloscope CRT + blinking LEDs!)
+  - Live `WebGLRenderTarget` bathroom mirror reflection + fog-wipe shader + animated falling water drip
+  - Blinking red tower beacons (`rooftop`), swaying bunting (`bedroom`), swaying pendant (`kitchen`), distant walking student (`corridor`)
+- **24-Tap Golden-Angle Vogel Optical DoF Bokeh (`post3d.js`)** + **`AgX` Tone Mapping** + **`validator3d.js`** (`measureMotionDelta` + `checkFrameLook` + scene/NaN/badge/WebGL error checks).
+- **Deep Verified Reference Study:** See `references/frame-by-frame-interaction-study.md`.
 
 ## Quick Start
-See **[SETUP_GUIDE.md](./SETUP_GUIDE.md)** and **[references/pure-code-cycles-guide.md](./references/pure-code-cycles-guide.md)**.
-
 ```bash
-# Composite yellow-hoodie hero + custom cast over the 6 included pure-code Cycles plates (6/6 PASS!)
-node engine_cycles/composite_v9.js
+npm install                   # installs three@0.188.0, motion@15.1.0, @napi-rs/canvas
+pip install playwright pillow # headless WebGL2 capture
+bash scripts/setup.sh         # audio/Whisper tools (pass `novoice` if using own VO)
 
-# Re-render or add custom pure-code Blender 4.2 Cycles sets (zero AI image gen!)
-python3 -u engine_cycles/render_cycles.py --scenes bedroom,backyard,bunker,corridor,rooftop,bathroom --res 1280x720 --samples 20 --out assets/cycles_plates
+# Verify all 12 live 3D sets + 14 cast + automated validator
+python3 -u engine3d/render3d.py sheet showcase.jpg --page=/engine3d/showcase3d.html --validate --scale=0.67 0 1 2 3 4 5 6 7 8 9 10 11
 ```
 
-## Showcase (100% Pure Code — ZERO Image Generation)
-![v9 Cycles 6-scene showcase](./showcase/v9_cycles_sheet.jpg)
-![v9 Cycles vs v7 vs reference](./showcase/v9_cycles_vs_v7_vs_ref.jpg)
+## Locked Branding
+Read `SKILL.md` — the `Welcome to Zero Cost AI YouTube Channel` greeting and lock block are preserved verbatim.

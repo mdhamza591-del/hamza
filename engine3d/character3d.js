@@ -493,7 +493,7 @@ export function walkSide(dist, dir, stride = 220) {
   return { legL: f(0), legR: f(0.5), bob: -Math.abs(Math.sin(a + 0.4)) * 13 + 6, swing: Math.sin(a), sway: Math.sin(a * 2) * 4, lean: dir * 0.05 };
 }
 
-// Scene-integrated cel-character ShaderMaterial (ambient tint + edge directional rim-wrap, never pasted-on!)
+// Scene-integrated cel-character ShaderMaterial (ambient tint + edge rim-wrap + optional dark-shot head halo!)
 function makeCelMaterial(tex) {
   return new THREE.ShaderMaterial({
     uniforms: {
@@ -502,29 +502,48 @@ function makeCelMaterial(tex) {
       uRimCol: { value: new THREE.Color('#ffe8be') },
       uRimDir: { value: -1.0 },
       uRimAmt: { value: 0.32 },
+      uHalo: { value: 0.0 },
+      uHaloCol: { value: new THREE.Color('#bcc8ff') },
       uAlphaTest: { value: 0.35 },
     },
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
     fragmentShader: `
       uniform sampler2D uMap;
-      uniform vec3 uTint, uRimCol;
-      uniform float uRimDir, uRimAmt, uAlphaTest;
+      uniform vec3 uTint, uRimCol, uHaloCol;
+      uniform float uRimDir, uRimAmt, uHalo, uAlphaTest;
       varying vec2 vUv;
       void main(){
         vec4 s = texture2D(uMap, vUv);
-        if (s.a < uAlphaTest) discard;
+        if (s.a < uAlphaTest) {
+          if (uHalo > 0.01 && vUv.y > 0.55) {
+            // Soft 8-tap feathered lavender-white halo on dark scenes (never a harsh double outline!)
+            float sum = 0.0;
+            for (int r = 1; r <= 2; r++) {
+              float rr = float(r) * 0.013;
+              float wt = r == 1 ? 0.65 : 0.35;
+              sum += texture2D(uMap, clamp(vUv + vec2( rr, 0.0), 0.0, 1.0)).a * wt;
+              sum += texture2D(uMap, clamp(vUv + vec2(-rr, 0.0), 0.0, 1.0)).a * wt;
+              sum += texture2D(uMap, clamp(vUv + vec2(0.0,  rr * 0.78), 0.0, 1.0)).a * wt;
+              sum += texture2D(uMap, clamp(vUv + vec2(0.0, -rr * 0.78), 0.0, 1.0)).a * wt;
+            }
+            float h = clamp(sum * 0.14, 0.0, 1.0) * uHalo * 0.38 * smoothstep(0.55, 0.74, vUv.y);
+            if (h > 0.015) { gl_FragColor = vec4(uHaloCol, h); return; }
+          }
+          discard;
+        }
         // Subtle edge-detect rim-wrap tucked softly along the lit border (never a harsh sticker halo!)
         vec2 off = vec2(uRimDir * 0.008, 0.004);
         float neighborA = texture2D(uMap, clamp(vUv + off, 0.0, 1.0)).a;
         float rimMask = clamp((1.0 - neighborA) * 1.1, 0.0, 1.0) * smoothstep(0.22, 0.78, vUv.y);
-        float groundShade = mix(0.90, 1.0, smoothstep(0.0, 0.42, vUv.y));
+        float groundShade = mix(0.88, 1.0, smoothstep(0.0, 0.44, vUv.y));
         vec3 col = s.rgb * uTint * groundShade;
-        col = mix(col, uRimCol, rimMask * uRimAmt * 0.52);
+        col = mix(col, uRimCol, rimMask * uRimAmt * 0.56);
         gl_FragColor = vec4(col, s.a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
     `,
+    transparent: true,
     side: THREE.DoubleSide,
   });
 }
@@ -548,14 +567,14 @@ export function createChar3D(who, hMeters = 1.56) {
   mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.5 });
   mesh.castShadow = true; mesh.receiveShadow = false;
 
-  // Blue-indigo sky-tinted grounded contact shadow decal (NEVER pure black!)
+  // Blue-indigo sky-tinted grounded contact shadow decal (shifts opposite lightDir, NEVER pure black!)
   const scv = document.createElement('canvas'); scv.width = 128; scv.height = 128;
   const sc = scv.getContext('2d');
   const sg = sc.createRadialGradient(64, 64, 6, 64, 64, 60);
-  sg.addColorStop(0, 'rgba(32,12,78,0.52)'); sg.addColorStop(0.55, 'rgba(32,12,78,0.22)'); sg.addColorStop(1, 'rgba(32,12,78,0)');
+  sg.addColorStop(0, 'rgba(32,12,78,0.56)'); sg.addColorStop(0.55, 'rgba(32,12,78,0.24)'); sg.addColorStop(1, 'rgba(32,12,78,0)');
   sc.fillStyle = sg; sc.fillRect(0, 0, 128, 128);
   const shPlane = new THREE.Mesh(
-    new THREE.PlaneGeometry(hMeters * 0.46, hMeters * 0.25),
+    new THREE.PlaneGeometry(hMeters * 0.52, hMeters * 0.26),
     new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(scv), transparent: true, depthWrite: false })
   );
   shPlane.rotation.x = -Math.PI / 2; shPlane.position.y = 0.012;
@@ -567,8 +586,14 @@ export function createChar3D(who, hMeters = 1.56) {
   const update = (pose = {}, tint = '#ffffff', rim = null) => {
     if (rim) {
       if (rim.col) mat.uniforms.uRimCol.value.set(rim.col);
-      if (rim.dir !== undefined) mat.uniforms.uRimDir.value = rim.dir;
+      if (rim.dir !== undefined) {
+        mat.uniforms.uRimDir.value = rim.dir;
+        shPlane.position.x = -rim.dir * hMeters * 0.08;
+        shPlane.scale.x = 1.0 + Math.abs(rim.dir) * 0.22;
+      }
       if (rim.amt !== undefined) mat.uniforms.uRimAmt.value = rim.amt;
+      if (rim.halo !== undefined) mat.uniforms.uHalo.value = rim.halo;
+      if (rim.haloCol) mat.uniforms.uHaloCol.value.set(rim.haloCol);
     }
     const key = JSON.stringify(pose) + tint;
     if (key === lastKey) return;

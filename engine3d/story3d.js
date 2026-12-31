@@ -9,8 +9,9 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import * as TEX from './textures.js';
 import { INK, BODY, CAST, EXP, blendExp, blink, walkFront, walkSide, createChar3D, drawFigure } from './character3d.js';
-import { buildCorridor, buildKitchen, buildClassroom, buildCanteen, buildBathroom, buildVoid, buildDeskInsert, animateDust } from './sets3d.js';
+import { buildCorridor, buildKitchen, buildClassroom, buildCanteen, buildBathroom, buildVoid, buildDeskInsert, animateDust, animateSet } from './sets3d.js';
 import { GRADES, FilmicDoFGradeShader } from './post3d.js';
+import { mCamera, mImpactShake, mBreath, mEyeLife, mBlink, mRamp, mSpring } from './motion3d.js';
 import { validateSceneState, formatReport } from './validator3d.js';
 
 const W = 1920, H = 1080, FPS = 30, DUR = 61.9;
@@ -207,7 +208,7 @@ function drawPhonePOV(c, o = {}) {
   const x = o.x ?? W * 0.5, y = o.y ?? H * 0.54, s = o.s ?? 1, rot = o.rot ?? -0.05;
   const w = 310, h = 580;
   c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s);
-  c.fillStyle = '#043ad5'; c.beginPath(); c.moveTo(64, h * 0.34); c.lineTo(176, h * 0.31); c.lineTo(310, h * 0.88); c.lineTo(164, h * 0.92); c.closePath(); c.fill(); ol(c, 8);
+  c.fillStyle = '#f6c418'; c.beginPath(); c.moveTo(64, h * 0.34); c.lineTo(176, h * 0.31); c.lineTo(310, h * 0.88); c.lineTo(164, h * 0.92); c.closePath(); c.fill(); ol(c, 8);
   c.beginPath(); c.ellipse(144, 118, 66, 118, 0.1, 0, TAU); c.fillStyle = '#f4effa'; c.fill(); ol(c, 7);
   c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, 38); c.fillStyle = '#191233'; c.fill(); ol(c, 10);
   c.save(); c.beginPath(); c.roundRect(-w / 2 + 16, -h / 2 + 22, w - 32, h - 44, 24);
@@ -275,7 +276,7 @@ function drawBlueprint(c, u) {
   // pointing cartoon finger
   const fy = lerp(y + 530, y + 430, ramp(u, 0.25, 0.7, 'out'));
   c.save(); c.translate(x + 1200, fy); c.rotate(-0.35);
-  c.fillStyle = '#043ad5'; c.beginPath(); c.moveTo(-22, 165); c.lineTo(36, 165); c.lineTo(28, 300); c.lineTo(-34, 300); c.closePath(); c.fill(); ol(c, 6.5);
+  c.fillStyle = '#f6c418'; c.beginPath(); c.moveTo(-22, 165); c.lineTo(36, 165); c.lineTo(28, 300); c.lineTo(-34, 300); c.closePath(); c.fill(); ol(c, 6.5);
   c.fillStyle = '#f4effa'; c.beginPath(); c.roundRect(-16, -6, 32, 118, 16); c.fill(); ol(c, 6);
   c.beginPath(); c.ellipse(6, 118, 48, 52, 0, 0, TAU); c.fill(); ol(c, 6.5); c.restore();
   c.restore();
@@ -460,6 +461,12 @@ function setGrade(presetName, overrides = {}, f = 0, dof = null) {
   return g;
 }
 function renderGL(scene, camObj, presetName, overrides = {}, f = 0, dof = null) {
+  for (const k in SCENES) {
+    if (SCENES[k]?.scene === scene) {
+      animateSet(SCENES[k].built, f / FPS, { silent: presetName === 'silence' });
+      break;
+    }
+  }
   setGrade(presetName, overrides, f, dof);
   renderer.setRenderTarget(window.__sceneRT);
   renderer.clear();
@@ -831,8 +838,8 @@ function renderShot(f) {
     setCam(lerp(-0.25, -0.05, k), lerp(2.15, 1.75, k), lerp(1.95, 1.55, k), 0, 0.25, 0, 42);
     renderGL(sc, cam, 'daylight', { vig: 0.28, bloom: 0.12 }, f);
     const pull = Math.sin(u * 4.5) * 18 * ramp(u, 0.1, 0.5);
-    drawHand2(ctx, 640 - pull, 490, 160, 1140, '#043ad5', { pose: 'open', ang: -0.45, hs: 2.2, w0: 185 });
-    drawHand2(ctx, 1280 + pull, 490, 1760, 1140, '#043ad5', { pose: 'open', ang: -2.7, hs: 2.2, w0: 185 });
+    drawHand2(ctx, 640 - pull, 490, 160, 1140, '#f6c418', { pose: 'open', ang: -0.45, hs: 2.2, w0: 185 });
+    drawHand2(ctx, 1280 + pull, 490, 1760, 1140, '#f6c418', { pose: 'open', ang: -2.7, hs: 2.2, w0: 185 });
     const qp = ramp(u, 0.35, 0.78, 'back');
     if (qp > 0.02) {
       ctx.save(); ctx.translate(1420, 390 + 6 * Math.sin(t * 3)); ctx.scale(qp, qp);
@@ -954,7 +961,7 @@ function renderShot(f) {
     const nx = lerp(1380, 980, k), ny = lerp(520, 500, k);
     drawHand2(ctx, nx + 145, ny + 45, 2020, 780, '#247c70', { pose: 'open', ang: 2.9, hs: 2.4, w0: 205 });
     drawNotebook2D(ctx, nx, ny, 2.05, lerp(0.18, -0.06, k), { col: '#329684', spine: '#1f6458', ink: 11 });
-    drawHand2(ctx, lerp(260, 755, ramp(u, 0.25, 1.1, 'out')), ny + 80, -100, 920, '#043ad5', { pose: 'open', ang: -0.1, hs: 2.4, w0: 205 });
+    drawHand2(ctx, lerp(260, 755, ramp(u, 0.25, 1.1, 'out')), ny + 80, -100, 920, '#f6c418', { pose: 'open', ang: -0.1, hs: 2.4, w0: 205 });
     ctx.restore();
     return;
   }
@@ -1067,7 +1074,7 @@ function renderShot(f) {
     if (u > 0.15 && u < 1.55) {
       const wp = ramp(u, 0.15, 1.35, 'io'), wx = lerp(760, 1220, wp), wy = lerp(330, 265, Math.sin(wp * PI));
       ctx.save(); ctx.globalAlpha = 0.62 * Math.sin(clamp((u - 0.15) / 1.4) * PI);
-      drawHand2(ctx, wx, wy, 1780, 1220, '#043ad5', { pose: 'open', ang: -1.15, hs: 1.9, w0: 145 }); ctx.restore();
+      drawHand2(ctx, wx, wy, 1780, 1220, '#f6c418', { pose: 'open', ang: -1.15, hs: 1.9, w0: 145 }); ctx.restore();
     }
     glassStreaks(ctx, 16, 0.05);
     return;
@@ -1113,18 +1120,18 @@ async function init() {
     renderer.setSize(GL_W, GL_H, false);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.02;
+    renderer.toneMapping = THREE.AgXToneMapping;
+    renderer.toneMappingExposure = 0.96;
 
     const pmrem = new THREE.PMREMGenerator(renderer);
     pmrem.compileEquirectangularShader();
 
-    SCENES.corridor = makeSceneBundle(buildCorridor, 'daylight', '#d8c8ba', 17, 42, pmrem);
-    SCENES.kitchen = makeSceneBundle(buildKitchen, 'morning', '#f5deb8', 11, 28, pmrem);
-    SCENES.classroom = makeSceneBundle(buildClassroom, 'daylight', '#e8dcc6', 12, 30, pmrem);
-    SCENES.canteen = makeSceneBundle(buildCanteen, 'daylight', '#c8c0b4', 14, 34, pmrem);
-    SCENES.bathroom = makeSceneBundle(buildBathroom, 'night', '#101830', 8, 20, pmrem, true);
-    SCENES.void = makeSceneBundle(buildVoid, 'night', '#141a48', 14, 36, pmrem);
+    SCENES.corridor = makeSceneBundle(buildCorridor, 'daylight', '#ffd9ba', 28, 72, pmrem);
+    SCENES.kitchen = makeSceneBundle(buildKitchen, 'morning', '#ffdca8', 24, 62, pmrem);
+    SCENES.classroom = makeSceneBundle(buildClassroom, 'daylight', '#f2dec0', 26, 68, pmrem);
+    SCENES.canteen = makeSceneBundle(buildCanteen, 'daylight', '#dfd0be', 28, 70, pmrem);
+    SCENES.bathroom = makeSceneBundle(buildBathroom, 'night', '#0c142a', 14, 38, pmrem, true);
+    SCENES.void = makeSceneBundle(buildVoid, 'night', '#101644', 22, 54, pmrem);
     SCENES.deskInsert = makeSceneBundle(buildDeskInsert, 'daylight', null, 10, 30, pmrem);
 
     // Mirror secondary camera (aspect matched to mirror plane 1.78 / 1.18)

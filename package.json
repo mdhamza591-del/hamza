@@ -1,9 +1,11 @@
 {
   "name": "toi-style",
-  "version": "9.0.0",
+  "version": "10.0.0",
   "private": true,
+  "description": "100% pure-code live interactive Three.js r188 + Motion 15.1 cel-3D story video skill (yellow-hoodie hero, #28066a indigo ink, zero static plates, zero image generation).",
   "dependencies": {
     "@napi-rs/canvas": "^1.2.1",
+    "motion": "^15.1.0",
     "three": "^0.188.0"
   }
 }
