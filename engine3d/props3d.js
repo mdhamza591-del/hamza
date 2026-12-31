@@ -14,39 +14,89 @@ export function cyl(rt, rb, h, seg, mat, x = 0, y = 0, z = 0, cast = true, recv 
   m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = recv; return m;
 }
 
-// Sculpted organic clustered tree matching @toi-histoire vid2_steps/key_03.jpg (NOT 4 plain spheres!)
+let _leafCardTex = null;
+function makeLeafClusterTex() {
+  if (_leafCardTex) return _leafCardTex;
+  const S = 256, cv = document.createElement('canvas'); cv.width = cv.height = S;
+  const c = cv.getContext('2d');
+  c.clearRect(0, 0, S, S);
+  // Paint 11 overlapping ovate leaves with central veins (100% pure Canvas2D code!)
+  const leaves = [
+    [128, 128, 0.0, 48, 86], [90, 108, -0.7, 42, 76], [166, 108, 0.7, 42, 76],
+    [76, 162, -1.1, 38, 68], [180, 162, 1.1, 38, 68], [128, 68, 0.1, 38, 68],
+    [110, 178, -0.4, 34, 62], [150, 176, 0.45, 34, 62], [128, 118, 0.85, 32, 60],
+    [68, 76, -0.5, 28, 52], [188, 78, 0.5, 28, 52],
+  ];
+  leaves.forEach(([x, y, ang, rx, ry], i) => {
+    c.save(); c.translate(x, y); c.rotate(ang);
+    const g = c.createRadialGradient(-rx * 0.25, -ry * 0.2, 4, 0, 0, ry);
+    g.addColorStop(0, i % 2 ? '#e6f5d8' : '#d2ecbe');
+    g.addColorStop(1, '#78b062');
+    c.fillStyle = g;
+    c.beginPath(); c.moveTo(0, -ry); c.quadraticCurveTo(rx, -ry * 0.2, 0, ry); c.quadraticCurveTo(-rx, -ry * 0.2, 0, -ry); c.fill();
+    c.strokeStyle = 'rgba(42,88,36,0.45)'; c.lineWidth = 2.5;
+    c.beginPath(); c.moveTo(0, -ry * 0.85); c.lineTo(0, ry * 0.9); c.stroke();
+    c.restore();
+  });
+  _leafCardTex = new THREE.CanvasTexture(cv);
+  _leafCardTex.colorSpace = THREE.SRGBColorSpace;
+  return _leafCardTex;
+}
+
+// Branching curved TubeGeometry tree + InstancedMesh alpha-cutout leaf cards (ZERO sphere balloons!)
 export function tree3D(s = 1, seed = 1, palette = ['#3d8e2e', '#5cb43a', '#78cc48', '#2f7224']) {
   const g = new THREE.Group();
-  const barkMat = new THREE.MeshStandardMaterial({ color: '#6b4932', roughness: 0.92 });
-  // Tapered trunk + 3 subtle flared roots
-  g.add(cyl(0.14 * s, 0.25 * s, 2.1 * s, 10, barkMat, 0, 1.05 * s, 0));
-  for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * Math.PI * 2 + seed;
-    const rt = cyl(0.06 * s, 0.12 * s, 0.55 * s, 6, barkMat, Math.cos(a) * 0.22 * s, 0.16 * s, Math.sin(a) * 0.22 * s);
-    rt.rotation.z = Math.cos(a) * -0.5; rt.rotation.x = Math.sin(a) * 0.5; g.add(rt);
+  const barkMat = new THREE.MeshStandardMaterial({ color: '#6b4932', roughness: 0.90 });
+  const trunkCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, -0.05 * s, 0),
+    new THREE.Vector3((hash(seed) - 0.5) * 0.16 * s, 1.0 * s, (hash(seed + 2) - 0.5) * 0.16 * s),
+    new THREE.Vector3((hash(seed + 4) - 0.5) * 0.22 * s, 2.15 * s, (hash(seed + 6) - 0.5) * 0.22 * s),
+    new THREE.Vector3((hash(seed + 8) - 0.5) * 0.18 * s, 3.05 * s, (hash(seed + 9) - 0.5) * 0.18 * s),
+  ]);
+  const trunk = new THREE.Mesh(new THREE.TubeGeometry(trunkCurve, 10, 0.14 * s, 8, false), barkMat);
+  trunk.castShadow = trunk.receiveShadow = true; g.add(trunk);
+  const tips = [trunkCurve.getPoint(1)];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + seed * 1.1;
+    const base = trunkCurve.getPoint(0.45 + hash(seed + i * 3) * 0.45);
+    const len = (1.1 + hash(seed + i * 7) * 0.65) * s;
+    const mid = base.clone().add(new THREE.Vector3(Math.cos(a) * len * 0.55, 0.45 * s, Math.sin(a) * len * 0.55));
+    const end = base.clone().add(new THREE.Vector3(Math.cos(a) * len, (0.65 + hash(seed + i * 11) * 0.55) * s, Math.sin(a) * len));
+    const br = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([base, mid, end]), 6, 0.055 * s, 6, false), barkMat);
+    br.castShadow = true; g.add(br);
+    tips.push(end, mid);
   }
-  // Clustered bumpy leaf crown (16 overlapping rounded foliage puffs across 3 light-to-shadow tones)
-  const leafMats = palette.map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.82 }));
-  const puffGeo = new THREE.IcosahedronGeometry(0.62 * s, 2);
-  const inst = new THREE.InstancedMesh(puffGeo, leafMats[1], 18);
-  const _o = new THREE.Object3D();
-  const col = new THREE.Color();
+  const tex = makeLeafClusterTex();
+  const cardGeo = new THREE.PlaneGeometry(0.95 * s, 0.95 * s);
+  const leafMat = new THREE.MeshStandardMaterial({
+    color: '#ffffff', map: tex, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.66,
+  });
+  const count = tips.length * 10;
+  const inst = new THREE.InstancedMesh(cardGeo, leafMat, count);
+  inst.customDepthMaterial = new THREE.MeshDepthMaterial({
+    depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.42,
+  });
   inst.castShadow = true; inst.receiveShadow = true;
-  for (let i = 0; i < 18; i++) {
-    const ring = i < 6 ? 0 : i < 14 ? 1 : 2;
-    const ang = hash(seed * 17 + i * 3.1) * Math.PI * 2;
-    const rad = ring === 0 ? 0.35 * s : ring === 1 ? 0.95 * s : 0.65 * s;
-    const py = (ring === 0 ? 2.85 : ring === 1 ? 2.45 : 3.35) * s + (hash(seed + i * 5.7) - 0.5) * 0.45 * s;
-    const sc = 0.72 + hash(seed * 9 + i * 7.3) * 0.58;
-    _o.position.set(Math.cos(ang) * rad, py, Math.sin(ang) * rad);
-    _o.scale.set(sc, sc * 0.86, sc);
-    _o.rotation.set(hash(i) * 3, hash(i * 2) * 3, 0);
-    _o.updateMatrix(); inst.setMatrixAt(i, _o.matrix);
-    // Brighter yellow-green tops, darker forest underside!
-    col.set(py > 3.0 * s ? palette[2] : py > 2.35 * s ? palette[1] : palette[3]);
-    inst.setColorAt(i, col);
+  const _o = new THREE.Object3D(), col = new THREE.Color();
+  let idx = 0;
+  for (let ti = 0; ti < tips.length; ti++) {
+    const tp = tips[ti];
+    for (let k = 0; k < 10; k++) {
+      const n = seed * 31 + ti * 19 + k * 7;
+      _o.position.set(
+        tp.x + (hash(n) - 0.5) * 1.15 * s,
+        tp.y + (hash(n + 1) - 0.35) * 0.85 * s,
+        tp.z + (hash(n + 2) - 0.5) * 1.15 * s
+      );
+      _o.rotation.set(hash(n + 3) * Math.PI, hash(n + 4) * Math.PI * 2, hash(n + 5) * Math.PI);
+      const sc = 0.72 + hash(n + 6) * 0.58;
+      _o.scale.set(sc, sc, sc);
+      _o.updateMatrix(); inst.setMatrixAt(idx, _o.matrix);
+      col.set(_o.position.y > 3.1 * s ? palette[2] : _o.position.y > 2.4 * s ? palette[1] : palette[3]);
+      inst.setColorAt(idx, col);
+      idx++;
+    }
   }
-  inst.material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.82 });
   inst.instanceMatrix.needsUpdate = true; inst.instanceColor.needsUpdate = true;
   g.add(inst);
   return g;
@@ -54,19 +104,35 @@ export function tree3D(s = 1, seed = 1, palette = ['#3d8e2e', '#5cb43a', '#78cc4
 
 export function bush3D(s = 1, seed = 3, withFlowers = true) {
   const g = new THREE.Group();
-  const leafM = new THREE.MeshStandardMaterial({ color: '#3b8c32', roughness: 0.84 });
-  const leafL = new THREE.MeshStandardMaterial({ color: '#62bc42', roughness: 0.8 });
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2 + seed;
-    const m = new THREE.Mesh(new THREE.IcosahedronGeometry((0.36 + hash(i + seed) * 0.16) * s, 1), i % 2 ? leafL : leafM);
-    m.position.set(Math.cos(a) * 0.34 * s, (0.28 + (i % 3) * 0.08) * s, Math.sin(a) * 0.28 * s);
-    m.castShadow = true; m.receiveShadow = true; g.add(m);
+  const tex = makeLeafClusterTex();
+  const cardGeo = new THREE.PlaneGeometry(0.68 * s, 0.68 * s);
+  const leafMat = new THREE.MeshStandardMaterial({
+    color: '#ffffff', map: tex, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.68,
+  });
+  const count = 24;
+  const inst = new THREE.InstancedMesh(cardGeo, leafMat, count);
+  inst.customDepthMaterial = new THREE.MeshDepthMaterial({
+    depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.42,
+  });
+  inst.castShadow = true; inst.receiveShadow = true;
+  const _o = new THREE.Object3D(), col = new THREE.Color();
+  for (let i = 0; i < count; i++) {
+    const a = hash(seed * 7 + i * 3.1) * Math.PI * 2;
+    const r = (0.12 + hash(seed + i * 5.3) * 0.46) * s;
+    _o.position.set(Math.cos(a) * r, (0.20 + hash(seed + i * 9.7) * 0.36) * s, Math.sin(a) * r * 0.85);
+    _o.rotation.set(hash(i * 3 + seed) * 2.4, hash(i * 5 + seed) * Math.PI * 2, hash(i * 2) * 1.2);
+    const sc = 0.72 + hash(i * 11 + seed) * 0.55;
+    _o.scale.set(sc, sc, sc); _o.updateMatrix();
+    inst.setMatrixAt(i, _o.matrix);
+    col.set(_o.position.y > 0.38 * s ? '#62bc42' : '#358034'); inst.setColorAt(i, col);
   }
+  inst.instanceMatrix.needsUpdate = true; inst.instanceColor.needsUpdate = true;
+  g.add(inst);
   if (withFlowers) {
     const fCols = ['#ffe86c', '#ff92b4', '#b88aff', '#ffffff'];
-    for (let i = 0; i < 5; i++) {
-      const f = new THREE.Mesh(new THREE.SphereGeometry(0.055 * s, 6, 6), new THREE.MeshStandardMaterial({ color: fCols[i % fCols.length], roughness: 0.6 }));
-      f.position.set((hash(i * 3 + seed) - 0.5) * 0.72 * s, (0.35 + hash(i * 7) * 0.2) * s, 0.35 * s); g.add(f);
+    for (let i = 0; i < 6; i++) {
+      const f = new THREE.Mesh(new THREE.OctahedronGeometry(0.055 * s, 0), new THREE.MeshStandardMaterial({ color: fCols[i % fCols.length], roughness: 0.55 }));
+      f.position.set((hash(i * 3 + seed) - 0.5) * 0.72 * s, (0.36 + hash(i * 7) * 0.18) * s, 0.34 * s); g.add(f);
     }
   }
   return g;

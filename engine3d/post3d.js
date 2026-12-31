@@ -53,24 +53,28 @@ export const FilmicDoFGradeShader = {
     float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + uSeed) * 43758.5453); }
     void main(){
       vec3 c = texture2D(tDiffuse, vUv).rgb;
-      // Fast 8-tap Poisson disc optical bokeh driven by real WebGL depth buffer!
+      // 24-tap Golden-Angle Vogel Disk optical CoC bokeh (zero 8-tap Poisson ghosting!)
       if (uHasDepth > 0.5 && uBokeh > 0.01) {
         float dist = linearZ(texture2D(tDepth, vUv).x);
-        float coc = clamp((abs(dist - uFocusDist) - 0.35) / max(0.3, uBlurRange), 0.0, 1.0) * uBokeh;
-        if (coc > 0.05) {
-          vec2 px = (coc * 4.5) / uRes;
+        float coc = clamp((abs(dist - uFocusDist) - 0.30) / max(0.3, uBlurRange), 0.0, 1.0) * uBokeh;
+        if (coc > 0.03) {
+          float ang0 = rnd(vUv * uRes) * 6.2831853;
+          float radPx = coc * 7.5;
           vec3 acc = c; float wt = 1.0;
-          vec2 taps[8];
-          taps[0]=vec2(1.0,0.0); taps[1]=vec2(-1.0,0.0); taps[2]=vec2(0.0,1.0); taps[3]=vec2(0.0,-1.0);
-          taps[4]=vec2(0.7,0.7); taps[5]=vec2(-0.7,0.7); taps[6]=vec2(0.7,-0.7); taps[7]=vec2(-0.7,-0.7);
-          for (int i=0; i<8; i++) {
-            vec2 suv = clamp(vUv + taps[i] * px, 0.0, 1.0);
+          const float GOLDEN = 2.39996323;
+          for (int i = 1; i <= 24; i++) {
+            float fi = float(i);
+            float rr = sqrt(fi / 24.0) * radPx;
+            float th = fi * GOLDEN + ang0;
+            vec2 suv = clamp(vUv + vec2(cos(th), sin(th)) * (rr / uRes), 0.0, 1.0);
             float sd = linearZ(texture2D(tDepth, suv).x);
-            float scoc = clamp((abs(sd - uFocusDist) - 0.25) / max(0.3, uBlurRange), 0.0, 1.0);
-            float w = mix(0.15, 1.0, scoc);
+            float scoc = clamp((abs(sd - uFocusDist) - 0.22) / max(0.3, uBlurRange), 0.0, 1.0);
+            // Foreground guard: sharp hero never bleeds halo into blurred far background!
+            float bgOK = (sd < dist - 0.35 && scoc < 0.25) ? 0.08 : 1.0;
+            float w = mix(0.18, 1.0, scoc) * bgOK;
             acc += texture2D(tDiffuse, suv).rgb * w; wt += w;
           }
-          c = acc / wt;
+          c = acc / max(0.001, wt);
         }
       }
       // Subtle filmic toe + lifted royal-indigo darks matching @toi-histoire!

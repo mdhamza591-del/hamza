@@ -273,7 +273,7 @@ async function init() {
     renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(1); renderer.setSize(GL_W, GL_H, false);
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02;
+    renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.08;
 
     pmrem = new THREE.PMREMGenerator(renderer); pmrem.compileEquirectangularShader();
 

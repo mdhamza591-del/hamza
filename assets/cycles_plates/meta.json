@@ -1,0 +1,98 @@
+{
+  "bedroom": {
+    "name": "bedroom",
+    "keySide": 1,
+    "rimColor": "#ffe4a2",
+    "tint": "#ffcb7e",
+    "tintAmt": 0.04,
+    "exposure": 0.15,
+    "look": "AgX - Punchy",
+    "renderSec": 94.75,
+    "res": [
+      1280,
+      720
+    ],
+    "samples": 20,
+    "engine": "Blender 4.2.3 LTS Cycles AgX (100% pure code)"
+  },
+  "backyard": {
+    "name": "backyard",
+    "keySide": -1,
+    "rimColor": "#fff0b8",
+    "tint": "#ffffff",
+    "tintAmt": 0.0,
+    "exposure": -1.55,
+    "look": "AgX - Punchy",
+    "renderSec": 90.62,
+    "res": [
+      1280,
+      720
+    ],
+    "samples": 20,
+    "engine": "Blender 4.2.3 LTS Cycles AgX (100% pure code)"
+  },
+  "bunker": {
+    "name": "bunker",
+    "keySide": -1,
+    "rimColor": "#68dcff",
+    "tint": "#1a2058",
+    "tintAmt": 0.04,
+    "exposure": 0.85,
+    "look": "AgX - Punchy",
+    "renderSec": 88.54,
+    "res": [
+      1280,
+      720
+    ],
+    "samples": 20,
+    "engine": "Blender 4.2.3 LTS Cycles AgX (100% pure code)"
+  },
+  "corridor": {
+    "name": "corridor",
+    "keySide": -1,
+    "rimColor": "#ffe8b4",
+    "tint": "#ffffff",
+    "tintAmt": 0.0,
+    "exposure": -0.55,
+    "look": "AgX - Punchy",
+    "renderSec": 110.83,
+    "res": [
+      1280,
+      720
+    ],
+    "samples": 20,
+    "engine": "Blender 4.2.3 LTS Cycles AgX (100% pure code)"
+  },
+  "rooftop": {
+    "name": "rooftop",
+    "keySide": -1,
+    "rimColor": "#ffaa62",
+    "tint": "#ff9468",
+    "tintAmt": 0.04,
+    "exposure": 0.45,
+    "look": "AgX - Punchy",
+    "renderSec": 39.68,
+    "res": [
+      1280,
+      720
+    ],
+    "samples": 20,
+    "engine": "Blender 4.2.3 LTS Cycles AgX (100% pure code)"
+  },
+  "bathroom": {
+    "name": "bathroom",
+    "keySide": 1,
+    "rimColor": "#92ccff",
+    "tint": "#141e4c",
+    "tintAmt": 0.04,
+    "exposure": 0.95,
+    "look": "AgX - Punchy",
+    "renderSec": 66.93,
+    "res": [
+      1280,
+      720
+    ],
+    "samples": 20,
+    "engine": "Blender 4.2.3 LTS Cycles AgX (100% pure code)"
+  }
+}

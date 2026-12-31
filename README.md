@@ -1,44 +1,29 @@
-# toi-style (v8) — Hybrid Illustrated 2.5D Plates + Crisp Yellow-Hoodie Rig
+# toi-style (v9) — 100% Pure-Code Blender 4.2 Cycles + Three.js r188 (Zero Image Gen)
 
-Complete upgraded **`toi-style` v8** skill package for creating hyper-detailed, `@toi-histoire`-matching **"What If"** animated story videos (`1920x1080`, `30 fps`, MP4) with the **golden-yellow hoodie hero (`#f6c418`)**, electric cyan-blue drawstrings (`#12a8ff`), and unified `#28066a` electric purple-indigo ink outlines.
+Complete upgraded **`toi-style` v9** skill package for creating hyper-detailed, `@toi-histoire`-matching **"What If"** animated story videos (`1920x1080`, `30 fps`, MP4) **100% in code** — **ZERO `generate_image`, ZERO external photos, ZERO downloaded `.glb`/`.hdr` files** — starring the **golden-yellow hoodie hero (`#f6c418`)** with electric cyan-blue drawstrings (`#12a8ff`) and unified `#28066a` electric purple-indigo ink outlines.
 
-- **`engine25d/` (v8 PRIMARY DEFAULT — Pure Node `@napi-rs/canvas`, 10–40× faster than CPU WebGL2!):**
-  - `character_v8.js` — Zero-bug cel rig: **golden-yellow hoodie hero** (`#f6c418` / `#c68406` / `#fff082`), **hand-over-cuff draw order fix** (`cuffEnd=4 < palmStart=12`, zero erased palms!), unified `#28066a` ink widths, rounded `stout` belly contour + curve-hugging suspenders (`professor`), snug chin-hugging collar, directional warm-cream-to-lavender face shading, props (`phone`, `headphones`, `notebook`, `mug`), `crown` headwear, `14` built-in cast + **`defineCharacter(name, spec)`** for any future character.
-  - `plate25d.js` — Ken Burns zoom/pan/drift, **silky progressive bilinear pyramid bokeh** (zero 8-tap Poisson ghosting!), sky-indigo contact + directional cast shadows, soft rim-light wrap, volumetric dust motes, swaying foreground grass, extruded shadow-casting `0$` signs, headroom-clamped score badges, lifted `#160a34` indigo blacks.
-  - `validator_v8.js` — Math **+ real pixel** zero-mistake gate (`NaN`, floor grounding w/ `isCloseUp`, hand-occlusion audit, badge overlap/headroom, `meanL`, `contrast >= 0.10`, `sat >= 0.14`, anti-monochrome wash).
-  - `showcase_v8.js` — Renders all 6 plates + `16`-cast lineup + `v8_vs_v7_vs_ref.jpg` (`7/7 PASS` in ~`19 s`).
-- **`assets/plates/` (6 included `16:9` high-craft stylized 3D empty plates, ~`4.0 MB`):** `bedroom.jpg`, `backyard.jpg`, `bunker.jpg`, `corridor.jpg`, `rooftop_sunset.jpg`, `bathroom_mirror.jpg` (zero people, zero baked text). Generate new empty plates for ANY "What If" location using `references/v8-production-bible.md`.
-- **`engine3d/` (v8-patched Optional Three.js + WebGL2 Fallback):** `character3d.js` (patched w/ golden-yellow hero hoodie, hand-over-cuff fix, unified `#28066a` ink), `props3d.js` (patched flush recessed `bunkerConsole3D`), `textures.js`, `sets3d.js` (`12` sets + `buildCustomRoom()`), `assets3d.js`, `post3d.js`, `validator3d.js`, `template_story3d.js`, `showcase3d.{html,js}`, `story3d.js`, `render3d.py`.
-- **`engine/` (v2 — Untouched 2D Canvas Fallback):** Fast 2D renderer, 12-pass cinematic realism (`realism.js`), `toi_kit.js`, `fx.js`, `continuity.js`, and `library/world1–5.js`.
-
-## Structure
-- `SKILL.md` — Main skill definition & workflow rules (locked Welcome notice preserved verbatim)
-- `SETUP_GUIDE.md` — Full cross-platform setup guide (Linux, macOS, Windows) + v8 XML prompt template
-- `INSTALL.md` — Original quick install guide
-- `engine25d/` — **v8 Primary Hybrid Illustrated 2.5D engine**
-- `assets/plates/` — **6 included `16:9` empty stylized 3D illustrated background plates**
-- `engine3d/` — v8-patched optional Three.js + WebGL2 3D engine
-- `engine/` — 2D Canvas + 12-pass realism fallback engine
-- `library/` — 2D sets, props, and cast (`world1.js`–`world5.js`)
-- `references/` — **`prompt-engineering-playbook.md`** (verified 2025–2026 exact-match prompting research), **`v8-production-bible.md`**, channel research, two-video frame-by-frame analysis, realism, sound, camera, and library docs
-- `scripts/` — Setup, Whisper alignment, TTS, audio mixing, merging, and QC scripts
-- `assets/` — Visual style references, `plates/`, & CC0 SFX library
-- `projects/` — `_template`, `demo_mann_ki_awaaz`, `example_mind_reader`, plus `secret_score` project sources & audio
-- `showcase/` — **v8 showcase sheet, `v8_vs_v7_vs_ref.jpg`, `16`-cast lineup, and all `1080p` frames** (plus v7 archive)
-- `dist/` — Ready-to-import **`toi-style-upgraded-v8.zip`** and **`toi-style-upgraded-v8.skill`** archives
+- **`engine_cycles/` (v9 PRIMARY — 100% Pure-Code Blender 4.2.3 LTS Cycles `bpy` + `AgX - Punchy` + OpenImageDenoise 2.x!):**
+  - `materials_bpy.py` — Procedural `Principled BSDF v2` shader nodes (Noise, Voronoi, Wave, Brick, Bump, `Coat Weight`, `Sheen Weight`, `Subsurface Weight`, `samples=1` crease AO, architectural shadow-bypass glass, pure-math packed `rocket`/`radar`/`scope` textures).
+  - `assets_bpy.py` & `props_bpy.py` — `BOOLEAN EXACT` recessed window/door cutouts, pleated sine-wave curtains, **recursive branching `CURVE` trees + 6-vertex ovate 3D leaf blades** (NO spheres/icosahedrons — casts real dappled leaf shadows!), **3D scalloped terracotta roof rows**, rolling hills, `3,200` curved grass blades, crimson beveled lockers, CRT bunker console (flush radar/oscilloscope + brass knobs + glowing buttons + coiled cable), blast door w/ red torus wheel lock, and **flat undistorted real Cycles bathroom mirror**.
+  - `sets_bpy.py` — `6` hero benchmark sets (`bedroom`, `backyard`, `bunker`, `corridor`, `rooftop`, `bathroom`) + JSON **`build_custom_set(spec)`** for ANY future "What If" room/exterior using **Nishita physical sky** & **`AgX - Punchy`**.
+  - `render_cycles.py` — Headless Blender runner outputting plates + `meta.json`.
+  - `composite_v9.js` — Composites crisp supersampled `#28066a` cel characters (`engine25d/character_v8.js`) over pure-code Cycles plates + grounded contact/cast shadows + `0$` shadow signs + `validator_v8.js` real pixel gate (**`6/6 PASS` in `14 s`!**).
+- **`assets/cycles_plates/`** — `6` included pure-code Blender Cycles plates (`1280x720`, `20` adaptive samples + OIDN 2.x, `meta.json`).
+- **`engine3d/` (v9-Upgraded Live Three.js `r188` + WebGL2):** Upgraded to **`THREE.AgXToneMapping`**, **24-tap Golden-Angle Vogel Disk CoC bokeh** (foreground bleed guard, zero 8-tap ghosting!), and **branching `TubeGeometry` + painted alpha-cutout leaf cards (`alphaTest: 0.42`, `customDepthMaterial` dappled shadows)** on `tree3D` & `bush3D`.
+- **`engine25d/`** — Zero-bug golden-yellow hoodie cel rig (`hand-over-cuff` fix, `14` built-in cast + `defineCharacter()`), `plate25d.js`, and real pixel `validator_v8.js`.
+- **`engine/`** — Untouched 2D Canvas v2 fallback (`realism.js`, `toi_kit.js`, `fx.js`, `continuity.js`).
 
 ## Quick Start
-See **[SETUP_GUIDE.md](./SETUP_GUIDE.md)** for full cross-platform instructions.
+See **[SETUP_GUIDE.md](./SETUP_GUIDE.md)** and **[references/pure-code-cycles-guide.md](./references/pure-code-cycles-guide.md)**.
 
 ```bash
-# Install 2D/2.5D + audio deps
-bash scripts/setup.sh novoice
+# Composite yellow-hoodie hero + custom cast over the 6 included pure-code Cycles plates (6/6 PASS!)
+node engine_cycles/composite_v9.js
 
-# Run the v8 showcase & validator_v8 pixel audit (7/7 PASS in ~19 s)
-node engine25d/showcase_v8.js
+# Re-render or add custom pure-code Blender 4.2 Cycles sets (zero AI image gen!)
+python3 -u engine_cycles/render_cycles.py --scenes bedroom,backyard,bunker,corridor,rooftop,bathroom --res 1280x720 --samples 20 --out assets/cycles_plates
 ```
 
-## Showcase
-![v8 7-scene showcase](./showcase/v8_showcase_sheet.jpg)
-![v8 vs v7 vs reference](./showcase/v8_vs_v7_vs_ref.jpg)
-![v8 16-character cast lineup](./showcase/v8_cast_lineup.png)
+## Showcase (100% Pure Code — ZERO Image Generation)
+![v9 Cycles 6-scene showcase](./showcase/v9_cycles_sheet.jpg)
+![v9 Cycles vs v7 vs reference](./showcase/v9_cycles_vs_v7_vs_ref.jpg)
