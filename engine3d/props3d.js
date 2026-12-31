@@ -210,17 +210,18 @@ export function bunting3D(w = 4.2, n = 9) {
 // Bunker / Sci-fi lab console w/ angled panel, glowing gauges, knobs, and cables (vid1_iq/key_04.jpg!)
 export function bunkerConsole3D() {
   const g = new THREE.Group();
-  const metal = TEX.metalPanel('#363c58', 2, 1);
+  const metal = TEX.metalPanel('#4a5064', 2, 1);
   const bodyM = new THREE.MeshStandardMaterial({ map: metal.map, normalMap: metal.normalMap, roughness: 0.42, metalness: 0.45 });
   g.add(rbox(1.9, 0.86, 0.92, 0.05, bodyM, 0, 0.43, 0));
-  const top = rbox(1.92, 0.22, 0.94, 0.04, bodyM, 0, 0.92, 0.06); top.rotation.x = 0.28; g.add(top);
-  // Glowing CRT screens & dial gauges
-  g.add(rbox(0.56, 0.38, 0.04, 0.02, new THREE.MeshStandardMaterial({ color: '#182a40', emissive: '#3cf0c8', emissiveIntensity: 0.65 }), -0.46, 1.06, 0.22));
+  const topGrp = new THREE.Group(); topGrp.position.set(0, 0.90, 0.04); topGrp.rotation.x = 0.28; g.add(topGrp);
+  topGrp.add(rbox(1.92, 0.16, 0.94, 0.04, bodyM, 0, 0, 0));
+  // Recessed flush analog dial faces & knobs attached to tilted topGrp!
+  topGrp.add(rbox(0.56, 0.03, 0.36, 0.01, new THREE.MeshStandardMaterial({ color: '#182a40', emissive: '#3cf0c8', emissiveIntensity: 0.55 }), -0.46, 0.085, 0.0));
   for (let i = 0; i < 3; i++) {
-    g.add(rbox(0.24, 0.20, 0.03, 0.02, new THREE.MeshStandardMaterial({ color: '#fff8e8', emissive: i === 2 ? '#ff6248' : '#ffd268', emissiveIntensity: 0.4 }), 0.14 + i * 0.28, 1.02, 0.22));
+    topGrp.add(rbox(0.24, 0.025, 0.22, 0.01, new THREE.MeshStandardMaterial({ color: '#f4efe2', roughness: 0.3 }), 0.14 + i * 0.28, 0.085, -0.04));
+    topGrp.add(cyl(0.05, 0.055, 0.06, 12, new THREE.MeshStandardMaterial({ color: '#1d1c2e', roughness: 0.4 }), 0.14 + i * 0.28, 0.10, 0.20));
   }
-  // Curved rubber cable swooping across console
-  const cab = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-0.7, 0.88, -0.35), new THREE.Vector3(-0.2, 1.06, -0.25), new THREE.Vector3(0.45, 0.88, -0.42), new THREE.Vector3(0.95, 0.2, -0.52)]), 20, 0.025, 8, false), new THREE.MeshStandardMaterial({ color: '#1d1638', roughness: 0.5 }));
+  const cab = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.75, 0.90, 0.32), new THREE.Vector3(0.95, 1.04, 0.44), new THREE.Vector3(1.12, 0.72, 0.36), new THREE.Vector3(0.98, 0.18, 0.26)]), 20, 0.028, 8, false), new THREE.MeshStandardMaterial({ color: '#383848', roughness: 0.55 }));
   g.add(cab);
   return g;
 }

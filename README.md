@@ -1,38 +1,44 @@
-# toi-style (v7) — Universal Hybrid 3D + 2D Cinematic Story Video Skill
+# toi-style (v8) — Hybrid Illustrated 2.5D Plates + Crisp Yellow-Hoodie Rig
 
-Complete upgraded **`toi-style` v7** skill package with both:
-- **`engine3d/` (v7 — Universal Composable Three.js + WebGL2):** OpenGL tangent-space normal maps (`textures.js`), `#28066a` electric purple-indigo cel character rig with `14` built-in characters + `defineCharacter()` (`character3d.js`), beveled `RoundedBoxGeometry` props & organic clustered trees/hedges/grass + shadow-casting `0$` text (`props3d.js`), `12` complete sets including `bedroom`, `backyard`, `bunker`, `corridor`, `kitchen`, `classroom`, `canteen`, `bathroom` (live mirror + condensation fog wipe), `street`, `rooftop`, `void`, `deskInsert` + data-driven `buildCustomRoom(spec)` (`sets3d.js`), optional `.glb`/`.hdr` drop-in loader (`assets3d.js`), `DepthTexture` optical DoF & lifted `#160a34` indigo blacks (`post3d.js`), zero-error validator (`validator3d.js`), reusable starter (`template_story3d.js`), 12-scene showcase (`showcase3d.{html,js}`), 37-shot demo timeline (`story3d.js`), and Playwright renderer (`render3d.py`).
-- **`engine/` (v2 — Fast 2D Canvas Engine):** Untouched 2D renderer, 12-pass cinematic realism (`realism.js`), `toi_kit.js`, `fx.js`, `continuity.js`, and `library/world1–5.js`.
+Complete upgraded **`toi-style` v8** skill package for creating hyper-detailed, `@toi-histoire`-matching **"What If"** animated story videos (`1920x1080`, `30 fps`, MP4) with the **golden-yellow hoodie hero (`#f6c418`)**, electric cyan-blue drawstrings (`#12a8ff`), and unified `#28066a` electric purple-indigo ink outlines.
+
+- **`engine25d/` (v8 PRIMARY DEFAULT — Pure Node `@napi-rs/canvas`, 10–40× faster than CPU WebGL2!):**
+  - `character_v8.js` — Zero-bug cel rig: **golden-yellow hoodie hero** (`#f6c418` / `#c68406` / `#fff082`), **hand-over-cuff draw order fix** (`cuffEnd=4 < palmStart=12`, zero erased palms!), unified `#28066a` ink widths, rounded `stout` belly contour + curve-hugging suspenders (`professor`), snug chin-hugging collar, directional warm-cream-to-lavender face shading, props (`phone`, `headphones`, `notebook`, `mug`), `crown` headwear, `14` built-in cast + **`defineCharacter(name, spec)`** for any future character.
+  - `plate25d.js` — Ken Burns zoom/pan/drift, **silky progressive bilinear pyramid bokeh** (zero 8-tap Poisson ghosting!), sky-indigo contact + directional cast shadows, soft rim-light wrap, volumetric dust motes, swaying foreground grass, extruded shadow-casting `0$` signs, headroom-clamped score badges, lifted `#160a34` indigo blacks.
+  - `validator_v8.js` — Math **+ real pixel** zero-mistake gate (`NaN`, floor grounding w/ `isCloseUp`, hand-occlusion audit, badge overlap/headroom, `meanL`, `contrast >= 0.10`, `sat >= 0.14`, anti-monochrome wash).
+  - `showcase_v8.js` — Renders all 6 plates + `16`-cast lineup + `v8_vs_v7_vs_ref.jpg` (`7/7 PASS` in ~`19 s`).
+- **`assets/plates/` (6 included `16:9` high-craft stylized 3D empty plates, ~`4.0 MB`):** `bedroom.jpg`, `backyard.jpg`, `bunker.jpg`, `corridor.jpg`, `rooftop_sunset.jpg`, `bathroom_mirror.jpg` (zero people, zero baked text). Generate new empty plates for ANY "What If" location using `references/v8-production-bible.md`.
+- **`engine3d/` (v8-patched Optional Three.js + WebGL2 Fallback):** `character3d.js` (patched w/ golden-yellow hero hoodie, hand-over-cuff fix, unified `#28066a` ink), `props3d.js` (patched flush recessed `bunkerConsole3D`), `textures.js`, `sets3d.js` (`12` sets + `buildCustomRoom()`), `assets3d.js`, `post3d.js`, `validator3d.js`, `template_story3d.js`, `showcase3d.{html,js}`, `story3d.js`, `render3d.py`.
+- **`engine/` (v2 — Untouched 2D Canvas Fallback):** Fast 2D renderer, 12-pass cinematic realism (`realism.js`), `toi_kit.js`, `fx.js`, `continuity.js`, and `library/world1–5.js`.
 
 ## Structure
 - `SKILL.md` — Main skill definition & workflow rules (locked Welcome notice preserved verbatim)
-- `SETUP_GUIDE.md` — Full cross-platform setup guide (Linux, macOS, Windows)
+- `SETUP_GUIDE.md` — Full cross-platform setup guide (Linux, macOS, Windows) + v8 XML prompt template
 - `INSTALL.md` — Original quick install guide
-- `engine3d/` — Universal Hybrid 3D Three.js engine (v7)
-- `engine/` — 2D Canvas + 12-pass realism engine (v2)
+- `engine25d/` — **v8 Primary Hybrid Illustrated 2.5D engine**
+- `assets/plates/` — **6 included `16:9` empty stylized 3D illustrated background plates**
+- `engine3d/` — v8-patched optional Three.js + WebGL2 3D engine
+- `engine/` — 2D Canvas + 12-pass realism fallback engine
 - `library/` — 2D sets, props, and cast (`world1.js`–`world5.js`)
-- `references/` — Channel research, two-video frame-by-frame analysis, realism, sound, camera, and library docs
+- `references/` — **`prompt-engineering-playbook.md`** (verified 2025–2026 exact-match prompting research), **`v8-production-bible.md`**, channel research, two-video frame-by-frame analysis, realism, sound, camera, and library docs
 - `scripts/` — Setup, Whisper alignment, TTS, audio mixing, merging, and QC scripts
-- `assets/` — Visual style references & CC0 SFX library
-- `projects/` — `_template`, `demo_mann_ki_awaaz`, `example_mind_reader`, plus `secret_score` (`v1`, `v5`, `3d`) project sources & audio
-- `showcase/` — v7 12-scene proof sheet, `v7_vs_v6_vs_ref.jpg` comparison, and `1080p` stills
-- `dist/` — Ready-to-import `toi-style-upgraded-v7.zip` and `toi-style-upgraded-v7.skill` archives
+- `assets/` — Visual style references, `plates/`, & CC0 SFX library
+- `projects/` — `_template`, `demo_mann_ki_awaaz`, `example_mind_reader`, plus `secret_score` project sources & audio
+- `showcase/` — **v8 showcase sheet, `v8_vs_v7_vs_ref.jpg`, `16`-cast lineup, and all `1080p` frames** (plus v7 archive)
+- `dist/` — Ready-to-import **`toi-style-upgraded-v8.zip`** and **`toi-style-upgraded-v8.skill`** archives
 
 ## Quick Start
-See **[SETUP_GUIDE.md](./SETUP_GUIDE.md)** for full instructions.
+See **[SETUP_GUIDE.md](./SETUP_GUIDE.md)** for full cross-platform instructions.
 
 ```bash
-# Install 2D + audio deps
+# Install 2D/2.5D + audio deps
 bash scripts/setup.sh novoice
 
-# Install 3D deps (optional, for engine3d/)
-npm install --no-audit --no-fund three
-pip install playwright pillow
-
-# Validate & render the 12-scene + 14-cast v7 showcase
-python3 -u engine3d/render3d.py sheet showcase.jpg --page=/engine3d/showcase3d.html --validate --scale=0.75 0 1 2 3 4 5 6 7 8 9 10 11
+# Run the v8 showcase & validator_v8 pixel audit (7/7 PASS in ~19 s)
+node engine25d/showcase_v8.js
 ```
 
 ## Showcase
-![v7 12-scene showcase](./showcase/v7_showcase_sheet.jpg)
-![v7 vs v6 vs reference](./showcase/v7_vs_v6_vs_ref.jpg)
+![v8 7-scene showcase](./showcase/v8_showcase_sheet.jpg)
+![v8 vs v7 vs reference](./showcase/v8_vs_v7_vs_ref.jpg)
+![v8 16-character cast lineup](./showcase/v8_cast_lineup.png)

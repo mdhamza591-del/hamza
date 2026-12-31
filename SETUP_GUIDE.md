@@ -1,20 +1,22 @@
-# `toi-style` Upgraded Skill v7 (Universal Hybrid 3D Three.js + 12-Pass Realism) — Setup Guide
+# `toi-style` Upgraded Skill v8 (Hybrid Illustrated 2.5D Plates + Crisp Yellow-Hoodie Rig) — Setup Guide
 
-Complete package guide for installing and running the upgraded **`toi-style` v7** skill on another computer (Linux, macOS, or Windows) in **Antigravity**, **Claude**, or standalone from the terminal.
+Complete package guide for installing and running the upgraded **`toi-style` v8** skill on another computer (Linux, macOS, or Windows) in **Antigravity**, **Claude**, or standalone from the terminal.
 
 ## Package Contents
-- **`toi-style/`** — Complete skill folder (`166` files, ready to copy into a `skills/` directory or run locally; `node_modules/` excluded):
-  - `SKILL.md` — Main skill instructions (Universal Hybrid 3D `engine3d/` v7 + 12-Pass Cinematic Realism v2 + `@toi-histoire` Deep Research & 5-Step Script Workflow + measured 2-video craft/VFX/`toi_kit.js`/`continuity.js`)
-  - **`engine3d/` (v7 — Universal Composable Three.js + WebGL2)** — `textures.js` (OpenGL tangent-space normal maps + PBR), `character3d.js` (`#28066a` cel rig, `14` cast + `defineCharacter()`), `props3d.js` (`RoundedBoxGeometry` props + organic instanced trees/hedges/grass + shadow-casting `0$` text), `sets3d.js` (`12` complete sets incl. bedroom/backyard/bunker/street/rooftop + `buildCustomRoom(spec)`), `assets3d.js` (optional `GLTFLoader`/`HDRLoader` w/ fallback), `post3d.js` (`DepthTexture` optical DoF + lifted `#160a34` indigo blacks), `validator3d.js` (zero-error runtime checker), `template_story3d.js` (`?project=projects/NAME`), `showcase3d.{html,js}` (`12`-scene + `14`-cast suite), `story3d.js` + `index.html`, `render3d.py` (`--page`, `--validate`, `chunk`/`concat`)
-  - `engine/` — Untouched 2D Canvas v2 engine (`core.js`, `character.js` w/ `16` expressions, `sets.js`, `fx.js` w/ `19` VFX exports, `toi_kit.js` w/ `12` measured devices, `continuity.js`, `render.js`, and **`realism.js`** v2 12-pass Pandora realism pipeline)
-  - `library/` — `world1.js` – `world5.js` (classroom, kitchen, canteen, bus, terrace, hall, hospital, props, 24+ characters)
-  - `references/` — `measured-two-videos-analysis.md` (`1,435` shots, `63,460` frames), `channel-craft-and-pacing.md`, `channel-research.md`, `realism.md`, `sound.md`, `library.md`, `animation-camera.md`, `style-analysis.md`
+- **`toi-style/`** — Complete skill folder (`178` files, ~`14 MB`, ready to copy into a `skills/` directory or run locally; `node_modules/` excluded):
+  - `SKILL.md` — Main skill instructions (v8 Primary Hybrid 2.5D `engine25d/`, yellow-hoodie `#f6c418` hero passport, `@toi-histoire` Deep Research & 5-Step Script Workflow, prompt engineering rules, secondary `engine3d/` & `engine/` fallbacks)
+  - **`engine25d/` (v8 PRIMARY DEFAULT — Pure Node `@napi-rs/canvas`, 10–40× faster than CPU WebGL2!)** — `character_v8.js` (golden-yellow hoodie `#f6c418`/`#c68406`/`#fff082` + `#12a8ff` cyan drawstrings, unified `#28066a` indigo ink, **hand-over-cuff zero-occlusion fix**, rounded `stout` belly + curved suspenders, `14` built-in cast + **`defineCharacter(name, spec)`**, props `phone`/`headphones`/`notebook`/`mug`), `plate25d.js` (progressive bilinear pyramid bokeh, Ken Burns, contact + cast shadows, rim-light wrap, dust, foreground grass, extruded `0$` signs, lifted `#160a34` blacks), `validator_v8.js` (math **+ real pixel** gate: `meanL`, `contrast >= 0.10`, `sat >= 0.14`, hand occlusion, badge overlap), `showcase_v8.js` (`7/7 PASS` proof suite)
+  - **`assets/plates/` (6 included `16:9` high-craft stylized 3D empty plates, ~`4.0 MB`):** `bedroom.jpg`, `backyard.jpg`, `bunker.jpg`, `corridor.jpg`, `rooftop_sunset.jpg`, `bathroom_mirror.jpg` (zero people, zero baked text; generate new plates for any "What If" location using `references/v8-production-bible.md`)
+  - **`engine3d/` (v8-patched Optional Three.js + WebGL2 Fallback)** — `textures.js`, `character3d.js` (patched w/ yellow hoodie + hand-over-cuff + unified `#28066a` ink), `props3d.js` (patched flush `bunkerConsole3D`), `sets3d.js` (`12` sets + `buildCustomRoom()`), `assets3d.js`, `post3d.js`, `validator3d.js`, `template_story3d.js`, `showcase3d.{html,js}`, `story3d.js` + `index.html`, `render3d.py`
+  - `engine/` — Untouched 2D Canvas v2 fallback (`core.js`, `character.js`, `sets.js`, `fx.js`, `toi_kit.js`, `continuity.js`, `render.js`, `realism.js`)
+  - `library/` — `world1.js` – `world5.js` (2D fallback sets, props, and cast)
+  - `references/` — **`prompt-engineering-playbook.md`** (verified 2025–2026 exact-match prompting research), **`v8-production-bible.md`** (hero passport, `16:9` plate templates, `defineCharacter()`, anti-dullness rules), `measured-two-videos-analysis.md`, `channel-craft-and-pacing.md`, `channel-research.md`, `realism.md`, `sound.md`, `library.md`, `animation-camera.md`, `style-analysis.md`
   - `scripts/` — `setup.sh`, `align.py`, `make_vo.py`, `voice.py`, `mix.py`, `merge.py`, `qc.py`, `build.sh`
-  - `assets/` — Character/set visual references (`cast.png`, `look.png`, `library-cast.jpg`, `library-sets.jpg`) + CC0 SFX library (`assets/sfx/`)
+  - `assets/` — Visual references (`cast.png`, `look.png`, `library-cast.jpg`, `library-sets.jpg`), **`assets/plates/`**, and CC0 SFX library (`assets/sfx/`)
   - `projects/` — `_template`, `demo_mann_ki_awaaz`, `example_mind_reader`
 - **`SETUP_GUIDE.md`** — This guide (cross-platform install & usage)
 
-*(If you also want a single `.skill` file for upload dialogs that require `.skill`, use `toi-style-upgraded.skill`.)*
+*(If you want a single `.skill` file for upload dialogs that require `.skill`, use `toi-style-upgraded-v8.skill`.)*
 
 ---
 
@@ -187,18 +189,56 @@ bash scripts/build.sh projects/_template test
 - **Permission denied on `apt-get` inside `setup.sh`:** install `ffmpeg` and `espeak-ng` first with `sudo apt-get install -y ffmpeg espeak-ng`, then run `bash scripts/setup.sh`.
 - **Interrupted render keeps writing:** check `pgrep -fa render.js` (kill leftover processes) and delete `projects/NAME/out/p*.mp4` before re-running.
 - **Slow render on laptop:** check stills/sheets first (fast!), then run full renders with `WORKERS=2` (or CPU core count minus 1) in the background.
-- **Want to verify disk sizes:** `assets/` + skill code is ~`9 MB`. `sherpa-onnx-whisper-small` is ~`609 MB` compressed; `kokoro-multi-lang-v1_0` is optional.
+- **Want to verify disk sizes:** `assets/` + skill code (including 6 illustrated `16:9` plates) is ~`14 MB`. `sherpa-onnx-whisper-small` is ~`609 MB` compressed; `kokoro-multi-lang-v1_0` is optional.
 
 ---
 
-## 7. Example Upgraded Realism Prompt (Copy-Paste Ready)
-> Use `toi-style` with the 12-pass realism pipeline (`engine/realism.js` + `references/realism.md`) to build a 16:9 (`1920x1080`, `30 fps`) story video from this voiceover. Keep the voiceover completely untouched, use distinct `R.actGrade(...)` moods across acts, directional rim light & bounce GI, grounded blue-tinted contact shadows, corner AO, procedural surface textures, volumetric beams & depth haze, blurred foreground parallax, `R.bathroom3D` with condensation fog wipe for any mirror scene, `R.breath` + `R.eyeLife` micro-motion, tactile prop inserts, safe headroom (`R.safeY`/`R.scoreBadge`), and sparse stereo-panned spatial foley (`10–15` moments/min, `hard_stop` before peak turn). Verify contact sheets before rendering and inspect `3 fps` film strips after encoding.
+## 7. Primary v8 Mode — Hybrid Illustrated 2.5D Plates (`engine25d/`)
+
+**Use `engine25d/` first** on every new "What If" video — pure Node `@napi-rs/canvas`, **10–40× faster** than CPU WebGL2, zero 8-tap DoF ghosting, zero cuff-over-hand occlusion, and real pixel validation!
+
+```bash
+# Run the full v8 showcase (6 plates + 16-cast lineup + v8_vs_v7_vs_ref.jpg + validator_v8 pixel audit)
+node engine25d/showcase_v8.js
+# Expected: ALL VALIDATIONS OK: true (7/7 PASS in ~19 s)
+```
+
+- **Custom characters for ANY story:** call **`defineCharacter(name, spec)`** from `engine25d/character_v8.js` (7 bodies incl. rounded-belly `stout`, custom tops, hair/tufts/crown/headwear, glasses, mustache, suspenders, props `phone`/`headphones`/`notebook`/`mug`).
+- **Custom backgrounds for ANY "What If" topic:** generate an **empty `16:9` stylized 3D illustrated plate** (zero people, zero baked text) using the exact XML templates in **`references/v8-production-bible.md`** and save into `assets/plates/`.
+- **Exact-match prompt engineering rules:** read **`references/prompt-engineering-playbook.md`** before drafting any plate, character, script, or revision prompt.
+
+### Example Exact-Match v8 Prompt (XML Template — Copy-Paste Ready)
+```xml
+<project>
+  <topic>[e.g. What If You Could Freeze Time For 10 Seconds Every Hour?]</topic>
+  <duration>[30s – 20min]</duration>
+  <language>[Hinglish Devanagari w/ तुम/तुम्हें/तुम्हारा + standard digits 1,2,3 | OR English]</language>
+  <engine>toi-style v8 (engine25d/ illustrated 16:9 plates + crisp #28066a yellow-hoodie character rig)</engine>
+</project>
+<hero_lock>
+  Keep hero EXACTLY on model: bald white round head, directional warm-cream-to-lavender shading, large vertical plum-indigo #24045a pill eyes with two white catchlights, thick rounded capsule brows, BRIGHT GOLDEN-YELLOW hoodie (#f6c418 primary, #c68406 fold/cuff, #fff082 pill highlight), electric cyan-blue (#12a8ff) drawstrings & dashed front pocket, dark indigo pants (#1d1d46), crisp white 3-band sneakers w/ royal blue heel triangle, plump 100% visible white cartoon hands drawn AFTER cuffs, unified #28066a electric purple-indigo outline.
+</hero_lock>
+<visual_rules>
+  - Use dedicated 16:9 EMPTY illustrated 3D plates per location (NO people, NO baked text/scores).
+  - Rich vibrant colors, smooth f/1.8 optical bokeh on close-ups, royal-indigo tinted shadows (never pure black or monochrome washes).
+  - Match each plate's key light direction on every character (contact shadow + cast shadow + rim-light wrap).
+  - Create any new story characters via defineCharacter() with distinct silhouette, body curve, hair, and outfit contrasting the background.
+  - Fast pacing: 1.0–2.3 s per shot, tactile inserts, NO captions/subtitles/logos.
+</visual_rules>
+<audio_rules>
+  Voiceover untouched. Sparse diegetic spatial SFX (10–15/min, 2–4 in first 20 s), music 20%, SFX 30%, 5 s fade-in/out, -14 LUFS, peak < -1 dBFS, hard_stop before peak twist, hear cue strictly for mind/score reading.
+</audio_rules>
+<acceptance_gate>
+  1. validator_v8.js passes 100% (0 hand occlusion, 0 clipping/overlap, contrast >= 0.10, sat >= 0.14).
+  2. Visually inspect all 1080p key frames + 3 fps strips across the full MP4.
+</acceptance_gate>
+```
 
 ---
 
-## 8. Hybrid 3D Mode (`engine3d/` v7 — Universal Three.js + WebGL2)
+## 8. Secondary Fallback — Procedural 3D Mode (`engine3d/` — v8-Patched Three.js + WebGL2)
 
-For **pixel-accurate `@toi-histoire` `#28066a` cel characters in normal-mapped PBR 3D sets, beveled `RoundedBoxGeometry` props, sculpted multi-cluster organic trees/hedges/grass, `DepthTexture` optical Depth-of-Field bokeh, lifted `#160a34` indigo blacks, live `WebGLRenderTarget` bathroom mirror shader, optional `.glb`/`.hdr` drop-in assets, and automated zero-error validation**:
+Use when you specifically want live camera orbits inside procedural 3D sets (patched in v8 with the golden-yellow hero hoodie, fixed hand-over-cuff draw order, unified `#28066a` ink, and flush recessed `bunkerConsole3D`):
 
 ### One-Time Extra Setup
 Inside your writable `toi-style-work/` directory:
@@ -234,5 +274,4 @@ python3 scripts/merge.py projects/my_3d_film/out/final_3d.mp4 projects/my_3d_fil
   - Add any custom character via **`defineCharacter('name', { body, top, col, dk, lt, trim, hair, glasses, beard, bindi, ... })`**.
   - Build any custom room/exterior via **`buildCustomRoom({ width, depth, height, floor, wall, outdoor, props: [...] })`**.
   - Optional cinema boost: drop real Blender `.glb` props or Poly Haven `.hdr` skies into `assets/3d/` using **`engine3d/assets3d.js`** (`loadGLBProp` / `loadHDRSky` automatically fall back to procedural assets if offline).
-- **CPU vs GPU performance & honest ceiling:** On headless CPU SwiftShader (`gl_scale=0.67` upscaled to `1920x1080` while keeping all 2D overlays at native `1080p`), frames render at `~1.3–2.0 s/frame`. On a hardware GPU (Apple Silicon / NVIDIA / AMD), rendering is typically **10–40× faster**, and you can upgrade `post3d.js` optical DoF from 8 taps to 16–32 taps for smoother heavy bokeh.
-
+- **CPU vs GPU performance:** On headless CPU SwiftShader (`gl_scale=0.67` upscaled to `1920x1080`), `engine3d/` renders at `~1.3–2.0 s/frame`. On a hardware GPU (Apple Silicon / NVIDIA / AMD), rendering is typically **10–40× faster**. For everyday fast, film-grade output, prefer **`engine25d/`**.

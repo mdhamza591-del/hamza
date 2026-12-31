@@ -23,7 +23,7 @@ export const BODY = {
 
 // Built-in cast + universal defineCharacter(name, spec) registry for ANY future story!
 export const CAST = {
-  hero:      { body: 'hero',  top: 'hoodie',  col: '#0c63f2', dk: '#0540be', lt: '#6eb4ff', pants: '#1d1d46', pantsD: '#11102f', trim: '#18c2ff', shoe: '#f4f0fa', heel: '#1564c8', stripe: '#5c8ce0' },
+  hero:      { body: 'hero',  top: 'hoodie',  col: '#f6c418', dk: '#c68406', lt: '#fff082', pants: '#1d1d46', pantsD: '#11102f', trim: '#12a8ff', shoe: '#f6f2fc', heel: '#1564c8', stripe: '#6694e8' },
   kabir:     { body: 'tall',  top: 'varsity', col: '#921836', dk: '#5c0c24', lt: '#ca3a58', sleeve: '#f4e4c8', sleeveD: '#d4be98', pants: '#20183a', pantsD: '#120e26', trim: '#f8ead2', side: '#f0dfc4', shoe: '#eee4d4', heel: '#921836', hair: 'short', hairC: '#3e1e26', hairL: '#7e4856', lids: 'flat' },
   maa:       { body: 'kid',   top: 'kurta',   col: '#dc4f60', dk: '#a22d40', lt: '#f88a96', dup: '#f6c84a', pants: '#e8c444', pantsD: '#b89022', shoe: '#f0eaf6', heel: '#b23442', hair: 'bun', hairC: '#261830', hairL: '#5a4068', bindi: true },
   zoya:      { body: 'kid',   top: 'sweater', col: '#248276', dk: '#165a52', lt: '#56c2b4', pants: '#aa9068', pantsD: '#7d6644', shoe: '#f2edf8', heel: '#248276', hair: 'long', hairC: '#241834', hairL: '#54406c' },
@@ -354,26 +354,25 @@ export function drawFigure(c, who, P = {}, pxScale = 0.85) {
     const a = P[k] || {}, S = up(sd * B.shW * nar * (0.35 + 0.65 * Math.abs(cs)) + sn * 8, B.sh + 42);
     const t = a.hand || [S[0] + sd * 14, S[1] + B.armU + B.armL - 16];
     const q = ik(S, t, B.armU, B.armL, a.bend ?? sd * -0.45), wr = q.e;
-    const ux = Math.cos(Math.atan2(wr[1] - q.k[1], wr[0] - q.k[0])), uy = Math.sin(Math.atan2(wr[1] - q.k[1], wr[0] - q.k[0]));
-    const ang = a.ang ?? Math.atan2(uy, ux);
-    drawHand(c, wr[0] + ux * 8, wr[1] + uy * 8, ang, a.pose || 'rest', a.side ?? sd, ink, C.body === 'tall' ? 1.12 : 1.0, C.skin || '#f7f1fc');
+    const rawAng = Math.atan2(wr[1] - q.k[1], wr[0] - q.k[0]);
+    const ux = Math.cos(rawAng), uy = Math.sin(rawAng);
+    const ang = a.ang ?? rawAng;
     const sl = C.sleeve || C.col, sd2 = C.sleeveD || C.dk;
-    const path = limbPath(S, q.k, wr, B.armW, B.armW * 0.88);
-    c.strokeStyle = INK; c.lineWidth = ink * 1.9; c.stroke(path); c.fillStyle = sl; c.fill(path);
+    const path = limbPath(S, q.k, wr, B.armW, B.armW * 0.86);
+    c.fillStyle = sl; c.fill(path);
     c.save(); c.clip(path); c.lineCap = 'round';
-    c.strokeStyle = sd2; c.globalAlpha = 0.5; c.lineWidth = B.armW * 0.42;
-    c.beginPath(); path.mid.forEach((p, i) => i ? c.lineTo(p[0] + 16, p[1] + 4) : c.moveTo(p[0] + 16, p[1] + 4)); c.stroke();
-    // Glossy crisp pill specular streak (vid2_hero_back.jpg!)
-    c.globalAlpha = 0.52; c.strokeStyle = C.sleeve ? '#fff8ea' : C.lt; c.lineWidth = 9.5;
-    c.beginPath(); c.moveTo(S[0] - 15, S[1] + 22); c.lineTo(q.k[0] - 13, q.k[1] - 12); c.stroke();
+    c.strokeStyle = sd2; c.globalAlpha = 0.45; c.lineWidth = B.armW * 0.38;
+    c.beginPath(); path.mid.forEach((p, i) => i ? c.lineTo(p[0] + 15, p[1] + 4) : c.moveTo(p[0] + 15, p[1] + 4)); c.stroke();
+    c.globalAlpha = 0.58; c.strokeStyle = C.sleeve ? '#fff8ea' : C.lt; c.lineWidth = 9.5;
+    c.beginPath(); c.moveTo(S[0] - 14, S[1] + 22); c.lineTo(q.k[0] - 12, q.k[1] - 12); c.stroke();
     c.globalAlpha = 1;
-    c.strokeStyle = sd2; c.lineWidth = 4;
-    c.beginPath(); c.moveTo(q.k[0] - 14, q.k[1] + 2); c.quadraticCurveTo(q.k[0] + 4, q.k[1] + 10, q.k[0] + 18, q.k[1] - 6); c.stroke();
-    c.translate(wr[0], wr[1]); c.rotate(Math.atan2(uy, ux));
-    c.fillStyle = C.dk; c.fillRect(-26, -B.armW, 84, B.armW * 2);
-    c.strokeStyle = INK; c.lineWidth = ink * 0.78;
-    c.beginPath(); c.moveTo(-26, -B.armW); c.quadraticCurveTo(-18, 0, -26, B.armW); c.stroke();
+    c.translate(wr[0], wr[1]); c.rotate(rawAng);
+    c.fillStyle = C.dk; c.fillRect(-22, -B.armW, 26, B.armW * 2);
+    c.strokeStyle = INK; c.lineWidth = ink * 0.72;
+    c.beginPath(); c.moveTo(-22, -B.armW); c.quadraticCurveTo(-15, 0, -22, B.armW); c.stroke();
     c.restore();
+    c.strokeStyle = INK; c.lineWidth = ink; c.stroke(path);
+    drawHand(c, wr[0] + ux * 12, wr[1] + uy * 12, ang, a.pose || 'rest', a.side ?? sd, ink, C.body === 'tall' ? 1.12 : 1.0, C.skin || '#faf6ff');
   };
   const far = sn > 0 ? [['armR', 1]] : [['armL', -1]], near = sn > 0 ? [['armL', -1]] : [['armR', 1]];
   if (Math.abs(sn) > 0.28) far.forEach(a => arm(...a));
